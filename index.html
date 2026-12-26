@@ -18,6 +18,10 @@ h1{margin:0;font-family:Cinzel,"Times New Roman",serif;font-weight:900;font-size
 .tag{margin-top:4px;font-size:12px;text-transform:uppercase;letter-spacing:.3em;color:var(--dim)}
 .meta{margin-top:8px;font-size:12px;color:var(--dim)}.meta b{color:var(--text)}.live{color:var(--up);font-weight:700}.stale{color:var(--down);font-weight:700}
 .feederr{margin-top:4px;color:var(--down);font-size:12px}
+.feedboard{margin-top:12px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;background:var(--surface)}
+.fbhead{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--arc);margin-bottom:6px}
+.fbrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border)}
+.fbmid{flex:1;min-width:0}.fbname{font-size:13px;font-weight:700}
 #awakens{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;text-align:center;transition:opacity .7s ease,visibility .7s}
 #awakens.done{opacity:0;visibility:hidden;pointer-events:none}
 #awakens .awake-title{font-family:Cinzel,serif;font-weight:900;font-size:48px;letter-spacing:.22em;color:var(--arc);text-shadow:0 0 18px color-mix(in srgb,var(--arc) 65%,transparent);animation:awaken 1.4s ease both}
@@ -306,7 +310,12 @@ const vals={
 48:[x.vw?(x.spot>=x.vw?"spot above VWAP ":"spot below VWAP ")+money0(x.vw):"VWAP unavailable",x.vw?(x.spot-x.vw)/4:0],
 49:["analog library builds from graded windows",null],50:["at target it would be ~"+Math.round(clamp(50+(x.probUp-50)*.2,5,95))+"% UP",0]};
 for(let r=1;r<=50;r++)factor(r,vals[r][0],vals[r][1]||0);
-for(let r=51;r<=1000;r++){const i=IDEAS[r-1];i._status="shadow";i._value="shadow — awaiting data";i._lean=null;i._weight=0}}
+for(let r=1;r<=50;r++){const o=typeof shFactorOverride==="function"?shFactorOverride(r):null;
+ if(o){const i=IDEAS[r-1];i._status="live";i._value=o[0];i._lean=o[1]==null?0:clamp(Math.round(o[1]),-100,100);i._weight=1}}
+for(let r=51;r<=1000;r++){const i=IDEAS[r-1];
+ const b=typeof shBrainFactor==="function"?shBrainFactor(i):null;
+ if(b){i._status=b.status;i._value=b.value;i._lean=b.lean==null?null:clamp(Math.round(b.lean),-100,100);i._weight=b.weight}
+ else{i._status="shadow";i._value="shadow — awaiting data";i._lean=null;i._weight=0}}}
 function miniGauge(lean){const p=lean==null?50:50+lean/2,a=Math.PI*(1-p/100),x=30+19*Math.cos(a),y=32-19*Math.sin(a);
 const col=lean==null?"#8fa3bd":lean>=0?"#3fae6a":"#ff5a47";
 return '<svg class="minigauge" viewBox="0 0 60 36"><path d="M6 32 A24 24 0 0 1 54 32" fill="none" stroke="#1d2a3f" stroke-width="6" stroke-linecap="round"/><line x1="30" y1="32" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+col+'" stroke-width="3" stroke-linecap="round"/></svg>'}
@@ -367,7 +376,8 @@ $("chartBox").innerHTML='<svg class="chart" viewBox="0 0 360 150"><polygon point
 function renderRadar(){$("pillGrid").innerHTML=PILLS.map((p,i)=>'<button class="pillcard '+(i===S.pill?"selected":"")+'" data-pill="'+i+'">'+miniGauge(pillLean(p))+'<div class="name">'+p.name+'</div><div class="plain">'+p.plain+'</div></button>').join("");
 document.querySelectorAll("[data-pill]").forEach(el=>el.onclick=()=>{S.pill=+el.dataset.pill;renderRadar()});
 const p=PILLS[S.pill];
-$("pillDetail").innerHTML="<h2>"+p.name+"</h2>"+p.ranks.map(r=>factorRow(IDEAS[r-1],false)).join("");
+$("pillDetail").innerHTML="<h2>"+p.name+"</h2>"+p.ranks.map(r=>factorRow(IDEAS[r-1],false)).join("")+
+ (p.name==="Node Map"&&typeof shBoard==="function"?shBoard():"");
 $("top50List").innerHTML=IDEAS.slice(0,50).map(i=>factorRow(i,false)).join("")}
 function groups(){const cats=[...new Set(IDEAS.map(i=>i.c))];return cats.map(c=>({c,n:IDEAS.filter(i=>i.c===c).length,live:IDEAS.filter(i=>i.c===c&&i._status==="live").length}))}
 function renderBrain(){const gs=groups();
@@ -413,13 +423,14 @@ $("recordBtn").onclick=async()=>{if(S.recording)return;S.recording=true;$("recor
 try{const added=captureRecord(true);await gradeRecord();$("recordStatus").textContent=added?"Recorded this window + graded settled.":"This window already recorded; settled windows graded.";$("recordStatus").className="status"}
 catch(e){$("recordStatus").textContent="Record failed — try again.";$("recordStatus").className="status err"}
 S.recording=false;$("recordBtn").disabled=false;$("recordBtn").textContent="RECORD THIS WINDOW + GRADE SETTLED";render()};
-$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state:S.state,record:recordData(),feeds:S.feeds},null,2)],{type:"application/json"});
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state:S.state,record:recordData(),feeds:S.feeds,shadow:{summary:typeof shSummary==="function"?shSummary():null,registry:typeof SH!=="undefined"?SH.reg:{},stats:typeof SH!=="undefined"?SH.stats:{}}},null,2)],{type:"application/json"});
 const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="titan-evidence.json";a.click()};
 async function refreshAll(force=false){
  if(S.refreshing){if(force)S.refreshQueued=true;return}
  S.refreshing=true;const ptr=$("ptr");if(force)ptr.classList.add("refreshing");
  try{
   const now=Date.now(),jobs=[pollMarket(),pollSpot()];
+   if(typeof pollShadow==="function")pollShadow(force);
   if(force||now-S.lastCandles>=3000){S.lastCandles=now;jobs.push(pollCandles())}
   if(force||now-S.lastFlow>=3000){S.lastFlow=now;jobs.push(pollFlow(),pollKraken())}
   if(force||now-S.lastData>=60000){S.lastData=now;jobs.push(pollData())}
@@ -459,6 +470,561 @@ function ptrEnd(){
 }
 addEventListener("touchend",ptrEnd,{passive:true});
 addEventListener("touchcancel",ptrEnd,{passive:true});
+/* ===== Titan shadow feed engine (v5) =====
+   All shadow families wired to public no-key feeds where they exist.
+   Tiered polling, TTL cache, in-flight dedupe, stale-while-revalidate,
+   negative caching. Unavailable / keyed / CORS-blocked = labeled,
+   lean 0, weight 0, never invented. Shadow only: never moves Titan %,
+   PAPER/NO TRADE, forecast, or record. */
+const SH={reg:{},cache:new Map(),inflight:new Map(),jobs:new Map(),tierBusy:{},renderTimer:0,
+ stats:{fetch:0,hits:0,dedup:0,swr:0,err:0}};
+function shEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function shReg(key,label,tier,weight,ttl,staleAfter){
+ if(!SH.reg[key])SH.reg[key]={key,label,tier,weight,ttl,staleAfter,status:"collecting",lean:null,detail:"collecting…",src:"",at:0,lastTry:0,nextTry:0,value:null,err:""};
+ const e=SH.reg[key];e.label=label;e.tier=tier;e.weight=weight;e.ttl=ttl;e.staleAfter=staleAfter;return e}
+function shRenderSoon(){if(SH.renderTimer)return;SH.renderTimer=setTimeout(()=>{SH.renderTimer=0;if(!document.hidden)render()},450)}
+async function shFetch(key,url,ttl,ms,text){
+ const now=Date.now(),hit=SH.cache.get(key);
+ if(hit&&now-hit.t<ttl*1000){SH.stats.hits++;return hit.data}
+ const start=()=>{if(SH.inflight.has(key)){SH.stats.dedup++;return SH.inflight.get(key)}
+  SH.stats.fetch++;
+  const p=(async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||8000);
+   try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return text?await r.text():await r.json()}finally{clearTimeout(t)}})()
+   .then(d=>{SH.cache.set(key,{data:d,t:Date.now()});SH.inflight.delete(key);return d})
+   .catch(e=>{SH.stats.err++;SH.inflight.delete(key);throw e});
+  SH.inflight.set(key,p);return p};
+ if(hit){SH.stats.swr++;start().catch(()=>{});return hit.data}
+ return start()}
+const shJSON=(key,url,ttl,ms)=>shFetch(key,url,ttl,ms,false);
+const shText=(key,url,ttl,ms)=>shFetch(key,url,ttl,ms,true);
+function shJob(key,label,tier,weight,ttl,staleAfter,fn,force){
+ const e=shReg(key,label,tier,weight,ttl,staleAfter),now=Date.now();
+ if(SH.jobs.has(key))return SH.jobs.get(key);
+ if(!force&&now<e.nextTry)return Promise.resolve(e);
+ if(e.at&&now-e.at>staleAfter*1000&&e.status==="live"){e.status="stale";e.lean=null;
+  e.detail="stale — scored 0, not guessed · last: "+e.detail}
+ e.lastTry=now;
+ const p=(async()=>{try{const r=await fn();
+   if(!r||typeof r.detail!=="string")throw new Error("empty feed shape");
+   e.status="live";e.at=Date.now();e.lean=r.lean==null?0:clamp(r.lean,-100,100);
+   e.detail=r.detail;e.src=r.src||"";e.value=r.value||null;e.err="";
+   e.nextTry=Date.now()+ttl*1000;
+  }catch(err){e.err=String(err&&err.message||err||"unavailable").slice(0,90);
+   if(e.at&&Date.now()-e.at<=staleAfter*1000){e.status="stale";e.lean=null;
+    if(!/^stale/.test(e.detail))e.detail="stale — scored 0 ("+e.err+") · last: "+e.detail}
+   else{e.status="unavailable";e.lean=null;
+    e.detail="unavailable — "+e.err+" · weight 0, never invented"}
+   e.nextTry=Date.now()+Math.min(ttl,60)*1000}
+  SH.jobs.delete(key);shRenderSoon();return e})();
+ SH.jobs.set(key,p);return p}
+function shSummary(){const rows=Object.values(SH.reg);
+ const live=rows.filter(e=>e.status==="live");
+ const tw=rows.reduce((a,e)=>a+e.weight,0),lw=live.reduce((a,e)=>a+e.weight,0);
+ const lean=lw?clamp(live.reduce((a,e)=>a+(e.lean||0)*e.weight,0)/lw,-68,68):null;
+ return{rows,live:live.length,total:rows.length,coverage:tw?lw/tw*100:0,lean,
+  upPct:lean==null?null:clamp(50+lean/2,32,68)}}
+function shBoard(){const s=shSummary();
+ const head='<div class="feedboard"><div class="fbhead">SHADOW FEEDS · '+s.live+"/"+s.total+" live · coverage "+
+  s.coverage.toFixed(0)+"%"+(s.upPct==null?"":" · shadow lean "+(s.upPct>=50?"UP ":"DOWN ")+
+  Math.max(s.upPct,100-s.upPct).toFixed(1)+"%")+" · capped, shadow only</div>";
+ const rows=s.rows.slice().sort((a,b)=>a.tier.localeCompare(b.tier)||b.weight-a.weight).map(e=>{
+  const age=e.at?Math.max(0,Math.round((Date.now()-e.at)/1000))+"s ago":"never";
+  const dot=e.status==="live"?"● live":e.status==="stale"?"◐ stale":e.status==="collecting"?"○ collecting":"○ unavailable";
+  return '<div class="fbrow"><div class="fbmid"><div class="fbname">'+shEsc(e.label)+
+   '<span class="fstatus '+(e.status==="live"?"live":"")+'">'+dot+"</span></div>"+
+   '<div class="fval">'+shEsc(e.detail)+(e.src?" · "+shEsc(e.src):"")+" · "+age+"</div></div>"+
+   miniGauge(e.status==="live"?e.lean:null)+"</div>"}).join("");
+ return head+rows+"</div>"}
+const SH_PROXY="https://orb-market-proxy.marquezmcd1.workers.dev";
+function shNum(x){const n=parseFloat(x);return isFinite(n)?n:null}
+function shBookStats(bids,asks,spot){
+ let bb=null,ba=null,bid=0,ask=0,bw=0,aw=0;
+ for(const r of bids||[]){const px=shNum(Array.isArray(r)?r[0]:r.price),sz=shNum(Array.isArray(r)?r[1]:(r.amount??r.size));
+  if(px==null||sz==null)continue;if(bb==null||px>bb)bb=px;
+  if(spot&&px<=spot&&spot-px<=75){bid+=sz;bw=Math.max(bw,sz)}}
+ for(const r of asks||[]){const px=shNum(Array.isArray(r)?r[0]:r.price),sz=shNum(Array.isArray(r)?r[1]:(r.amount??r.size));
+  if(px==null||sz==null)continue;if(ba==null||px<ba)ba=px;
+  if(spot&&px>=spot&&px-spot<=75){ask+=sz;aw=Math.max(aw,sz)}}
+ if(bb==null||ba==null||ba<bb)return null;
+ return{mid:(bb+ba)/2,spread:ba-bb,bid,ask,bw,aw,
+  imb:(bid+ask)>0?(bid-ask)/(bid+ask):0}}
+async function shKalshi(){
+ const ticker=S.mkt&&S.mkt.ticker;if(!ticker)throw new Error("no Kalshi ticker yet");
+ const [bk,tr]=await Promise.allSettled([
+  shJSON("kalshiBook",SH_PROXY+"/orderbook?ticker="+encodeURIComponent(ticker),5,7000),
+  shJSON("kalshiTrades",SH_PROXY+"/trades?ticker="+encodeURIComponent(ticker),5,7000)]);
+ let yes=0,no=0,largest=0,ty=0,tn=0,tradeN=0;
+ if(bk.status==="fulfilled"){const ob=bk.value.orderbook_fp||bk.value.orderbook||{};
+  const norm=rows=>(Array.isArray(rows)?rows:[]).map(r=>{
+   let px=shNum(Array.isArray(r)?r[0]:(r.price_dollars??r.price));
+   const ct=shNum(Array.isArray(r)?r[1]:(r.count_fp??r.count??r.quantity));
+   if(px!=null&&px>1.5)px/=100;return[px,ct]}).filter(r=>r[0]!=null&&r[1]!=null&&r[0]>0&&r[0]<1&&r[1]>0);
+  const y=norm(ob.yes_dollars||ob.yes),n=norm(ob.no_dollars||ob.no);
+  yes=y.reduce((a,r)=>a+r[1],0);no=n.reduce((a,r)=>a+r[1],0);
+  largest=Math.max(0,...y.map(r=>r[1]),...n.map(r=>r[1]))}
+ if(tr.status==="fulfilled"){const rows=tr.value.trades||[];tradeN=rows.length;
+  for(const r of rows){const ct=shNum(r.count_fp??r.count)||0;
+   if(r.taker_side==="yes")ty+=ct;else if(r.taker_side==="no")tn+=ct}}
+ if(!(yes+no>0)&&!tradeN)throw new Error("Kalshi book/trades empty or proxy blocked (CORS)");
+ const depthImb=(yes+no)>0?(yes-no)/(yes+no):0,takerImb=(ty+tn)>0?(ty-tn)/(ty+tn):0;
+ const spread=S.state?S.state.spread:null;
+ return{lean:clamp(depthImb*70+takerImb*30,-100,100),src:"Kalshi via market proxy",
+  detail:"depth YES "+Math.round(yes).toLocaleString()+" / NO "+Math.round(no).toLocaleString()+
+   " · largest "+Math.round(largest).toLocaleString()+" · taker YES "+Math.round(ty).toLocaleString()+
+   " / NO "+Math.round(tn).toLocaleString()+(spread==null?"":" · spread "+spread.toFixed(1)+"¢"),
+  value:{yes,no,largest,ty,tn,tradeN,depthImb,takerImb,spread}}}
+async function shBrti(){
+ const spot=S.spot||0;
+ const defs=[
+  ["Coinbase",shJSON("cbBook","https://api.exchange.coinbase.com/products/BTC-USD/book?level=2",10,7000)
+    .then(d=>shBookStats(d.bids,d.asks,spot))],
+  ["Kraken",shJSON("krBook","https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=100",10,7000)
+    .then(d=>{const r=Object.values(d.result||{})[0]||{};return shBookStats(r.bids,r.asks,spot)})],
+  ["Gemini",shJSON("gmBook","https://api.gemini.com/v1/book/btcusd?limit_bids=50&limit_asks=50",10,7000)
+    .then(d=>shBookStats(d.bids,d.asks,spot))],
+  ["Bitstamp",shJSON("bsBook","https://www.bitstamp.net/api/v2/order_book/btcusd/",10,7000)
+    .then(d=>shBookStats(d.bids,d.asks,spot))],
+  ["Crypto.com",shJSON("ccBook","https://api.crypto.com/exchange/v1/public/get-book?instrument_name=BTC_USD&depth=50",10,7000)
+    .then(d=>{const r=((d.result||{}).data||[])[0]||{};return shBookStats(r.bids,r.asks,spot)})],
+  ["Bullish",shJSON("bullBook","https://api.exchange.bullish.com/aggregator-api/v1/orderbook/BTC-USD",10,7000)
+    .then(d=>shBookStats(d.bids,d.asks,spot))]];
+ const settled=await Promise.allSettled(defs.map(d=>d[1]));
+ const books={},down=[];
+ settled.forEach((r,i)=>{const name=defs[i][0];
+  if(r.status==="fulfilled"&&r.value){books[name]=r.value;S.venues[name]=r.value.mid}
+  else down.push(name)});
+ const names=Object.keys(books);
+ if(!names.length)throw new Error("constituent books blocked (CORS/network)");
+ const mids=names.map(n=>books[n].mid).sort((a,b)=>a-b);
+ const median=mids[Math.floor(mids.length/2)];
+ const dispersion=median?(mids[mids.length-1]-mids[0])/median*10000:0;
+ const imb=names.reduce((a,n)=>a+books[n].imb,0)/names.length;
+ const spread=names.reduce((a,n)=>a+books[n].spread,0)/names.length;
+ return{lean:clamp(imb*85,-100,100),src:"BRTI constituent public books (approximation)",
+  detail:names.length+"/7 constituents live ("+names.join(", ")+") · median "+money0(median)+
+   " · dispersion "+dispersion.toFixed(1)+"bps · avg spread $"+spread.toFixed(2)+
+   " · depth imb "+(imb>=0?"+":"")+(imb*100).toFixed(0)+"%"+
+   (down.length?" · "+down.join("/")+" unavailable (CORS)":"")+" · LMAX unavailable (no public feed)",
+  value:{books,median,dispersion,imb,spread,down}}}
+async function shTape(){
+ const rows=await shJSON("cbTape","https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000",5,8000);
+ if(!Array.isArray(rows)||!rows.length)throw new Error("Coinbase tape empty");
+ let buy=0,sell=0,whaleBuy=0,whaleSell=0,large=0;const buckets={};
+ const ev=rows.map(r=>({t:Date.parse(r.time),px:shNum(r.price),sz:shNum(r.size),buy:r.side==="sell"}))
+  .filter(e=>isFinite(e.t)&&e.px!=null&&e.sz!=null).sort((a,b)=>a.t-b.t);
+ for(const e of ev){const usd=e.px*e.sz;
+  if(e.buy)buy+=e.sz;else sell+=e.sz;
+  if(e.sz>=0.5){large++;if(e.buy)whaleBuy+=usd;else whaleSell+=usd}
+  const b=Math.round(e.px/25)*25,bk=buckets[b]||(buckets[b]={buy:0,sell:0});
+  if(e.buy)bk.buy+=e.sz;else bk.sell+=e.sz}
+ let sweeps=0;
+ for(let i=2;i<ev.length;i++){const a=ev[i-2],b=ev[i-1],c=ev[i];
+  if(c.t-a.t<=2000&&a.buy===b.buy&&b.buy===c.buy&&a.sz+b.sz+c.sz>=0.3)sweeps++}
+ const poc=Object.keys(buckets).map(k=>({px:+k,...buckets[k]}))
+  .sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell))[0];
+ const imb=(buy+sell)>0?(buy-sell)/(buy+sell):0;
+ const whaleImb=(whaleBuy+whaleSell)>0?(whaleBuy-whaleSell)/(whaleBuy+whaleSell):0;
+ return{lean:clamp(imb*75+whaleImb*25,-100,100),src:"Coinbase tape",
+  detail:"CVD "+(buy-sell>=0?"+":"")+(buy-sell).toFixed(2)+" BTC · buyers "+((buy/(buy+sell))*100).toFixed(1)+
+   "% · whale net $"+Math.round(whaleBuy-whaleSell).toLocaleString()+" ("+large+" large) · sweeps "+sweeps+
+   (poc?" · footprint POC "+money0(poc.px):""),
+  value:{buy,sell,cvd:buy-sell,imb,whaleBuy,whaleSell,large,sweeps,poc}}}
+async function shOkx(){
+ const [fund,oi,mark,index,ls,taker,liq]=await Promise.allSettled([
+  shJSON("okxFund","https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",30,7000),
+  shJSON("okxOI","https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP",15,7000),
+  shJSON("okxMark","https://www.okx.com/api/v5/public/mark-price?instType=SWAP&instId=BTC-USDT-SWAP",15,7000),
+  shJSON("okxIndex","https://www.okx.com/api/v5/public/index-tickers?instId=BTC-USDT",15,7000),
+  shJSON("okxLS","https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=BTC&period=5m",60,7000),
+  shJSON("okxTaker","https://www.okx.com/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=5m",60,7000),
+  shJSON("okxLiq","https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&instFamily=BTC-USDT&state=filled&limit=100",30,8000)]);
+ const v={};
+ if(fund.status==="fulfilled")v.funding=shNum(((fund.value.data||[])[0]||{}).fundingRate);
+ if(oi.status==="fulfilled")v.oiUsd=shNum(((oi.value.data||[])[0]||{}).oiUsd);
+ if(mark.status==="fulfilled")v.mark=shNum(((mark.value.data||[])[0]||{}).markPx);
+ if(index.status==="fulfilled")v.index=shNum(((index.value.data||[])[0]||{}).idxPx);
+ if(ls.status==="fulfilled"){const row=(ls.value.data||[])[0];v.lsRatio=row?shNum(row[1]):null}
+ if(taker.status==="fulfilled"){const row=(taker.value.data||[])[0];
+  if(row){v.takerSell=shNum(row[1]);v.takerBuy=shNum(row[2])}}
+ if(liq.status==="fulfilled"){let longUsd=0,shortUsd=0,n=0;const cutoff=Date.now()-3600000;
+  for(const row of liq.value.data||[])for(const d of row.details||[]){
+   const t=parseInt(d.ts||row.ts||"0",10),px=shNum(d.bkPx),sz=shNum(d.sz);
+   if(px==null||sz==null||(t&&t<cutoff))continue;n++;
+   const usd=px*sz*0.01;
+   if(d.posSide==="long")longUsd+=usd;else if(d.posSide==="short")shortUsd+=usd}
+  v.liq={longUsd,shortUsd,total:longUsd+shortUsd,n}}
+ v.basis=(v.mark!=null&&v.index)?(v.mark-v.index)/v.index*100:null;
+ const parts=[];
+ if(v.funding!=null)parts.push("funding "+(v.funding*100).toFixed(4)+"%");
+ if(v.oiUsd!=null)parts.push("OI $"+Math.round(v.oiUsd/1e6).toLocaleString()+"M");
+ if(v.basis!=null)parts.push("basis "+(v.basis>=0?"+":"")+v.basis.toFixed(3)+"%");
+ if(v.lsRatio!=null)parts.push("L/S "+v.lsRatio.toFixed(2));
+ else parts.push("L/S unavailable (CORS)");
+ if(v.takerBuy!=null&&v.takerSell!=null)parts.push("taker buy "+Math.round(v.takerBuy).toLocaleString()+" / sell "+Math.round(v.takerSell).toLocaleString());
+ if(v.liq)parts.push("1h liq $"+Math.round(v.liq.total).toLocaleString()+" (long $"+Math.round(v.liq.longUsd).toLocaleString()+" / short $"+Math.round(v.liq.shortUsd).toLocaleString()+")");
+ if(parts.length<2)throw new Error("OKX perp fields blocked (CORS/network)");
+ let lean=0;
+ if(v.basis!=null)lean+=clamp(v.basis*220,-45,45);
+ if(v.funding!=null)lean+=clamp(-v.funding*60000,-25,25);
+ if(v.lsRatio!=null)lean+=clamp((1-v.lsRatio)*35,-25,25);
+ if(v.takerBuy!=null&&v.takerSell!=null&&(v.takerBuy+v.takerSell)>0)
+  lean+=((v.takerBuy-v.takerSell)/(v.takerBuy+v.takerSell))*30;
+ if(v.liq&&v.liq.total>0)lean+=((v.liq.shortUsd-v.liq.longUsd)/v.liq.total)*18;
+ S.funding=v.funding;S.oi=v.oiUsd;
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"OKX public",value:v}}
+async function shBybit(){
+ const [tick,ls]=await Promise.allSettled([
+  shJSON("bybitTick","https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT",15,7000),
+  shJSON("bybitLS","https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=5min&limit=1",60,7000)]);
+ const v={};
+ if(tick.status==="fulfilled"){const r=(((tick.value.result||{}).list)||[])[0]||{};
+  v.mark=shNum(r.markPrice);v.index=shNum(r.indexPrice);v.funding=shNum(r.fundingRate);
+  v.oiUsd=shNum(r.openInterestValue);v.last=shNum(r.lastPrice)}
+ if(ls.status==="fulfilled"){const r=(((ls.value.result||{}).list)||[])[0]||{};
+  const buy=shNum(r.buyRatio),sell=shNum(r.sellRatio);
+  if(buy!=null&&sell)v.lsRatio=buy/sell}
+ v.basis=(v.mark!=null&&v.index)?(v.mark-v.index)/v.index*100:null;
+ if(v.mark==null&&v.funding==null)throw new Error("Bybit blocked (HTTP/CORS/region)");
+ const parts=[];
+ if(v.funding!=null)parts.push("funding "+(v.funding*100).toFixed(4)+"%");
+ if(v.oiUsd!=null)parts.push("OI $"+Math.round(v.oiUsd/1e6).toLocaleString()+"M");
+ if(v.basis!=null)parts.push("basis "+(v.basis>=0?"+":"")+v.basis.toFixed(3)+"%");
+ if(v.lsRatio!=null)parts.push("L/S "+v.lsRatio.toFixed(2));
+ let lean=0;
+ if(v.basis!=null)lean+=clamp(v.basis*220,-45,45);
+ if(v.funding!=null)lean+=clamp(-v.funding*60000,-25,25);
+ if(v.lsRatio!=null)lean+=clamp((1-v.lsRatio)*35,-25,25);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"Bybit public",value:v}}
+async function shPoly(){
+ const wStart=Math.floor(Date.now()/900000)*900;
+ const d=await shJSON("poly","https://gamma-api.polymarket.com/events?slug=btc-updown-15m-"+wStart,10,7000);
+ const ev=Array.isArray(d)?d[0]:d,m=ev&&ev.markets&&ev.markets[0];
+ if(!m)throw new Error("no matching Polymarket 15m market");
+ const outs=typeof m.outcomes==="string"?JSON.parse(m.outcomes):m.outcomes;
+ const prices=typeof m.outcomePrices==="string"?JSON.parse(m.outcomePrices):m.outcomePrices;
+ const ui=(outs||[]).findIndex(o=>/up/i.test(String(o)));
+ const up=ui>=0?shNum(prices[ui]):null;
+ if(up==null)throw new Error("Polymarket up price missing");
+ const vol=shNum(m.volume24hr||m.volume);
+ return{lean:clamp((up*100-50)*2,-100,100),src:"Polymarket Gamma (own settlement)",
+  detail:"UP "+(up*100).toFixed(1)+"%"+(vol?" · vol $"+Math.round(vol).toLocaleString():""),
+  value:{up:up*100,volume:vol}}}
+async function shDeribit(){
+ const [opt,dvol]=await Promise.allSettled([
+  shJSON("deribitOpt","https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option",90,10000),
+  shJSON("dvol","https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&start_timestamp="+(Date.now()-7*86400000)+"&end_timestamp="+Date.now()+"&resolution=3600",300,9000)]);
+ let spot=null,maxPain=null,expiry=null,gex=0,skew=null,atmIv=null,oi=0;
+ if(opt.status==="fulfilled"){const rows=opt.value.result||[],now=Date.now(),parsed=[];
+  for(const r of rows){const m=/^BTC-(\d{1,2}[A-Z]{3}\d{2})-(\d+(?:\.\d+)?)-([CP])$/.exec(r.instrument_name||"");
+   if(!m)continue;
+   const exp=Date.parse(m[1].replace(/(\d{1,2})([A-Z]{3})(\d{2})/,"$1 $2 20$3")+" 08:00 UTC");
+   const o=shNum(r.open_interest),iv=shNum(r.mark_iv);
+   if(r.underlying_price)spot=shNum(r.underlying_price);
+   if(isFinite(exp)&&o!=null)parsed.push({exp,k:parseFloat(m[2]),type:m[3],oi:o,iv})}
+  const expiries=[...new Set(parsed.map(p=>p.exp))].filter(e=>e>now).sort((a,b)=>a-b);
+  expiry=expiries[0];const near=parsed.filter(p=>p.exp===expiry);
+  oi=near.reduce((a,p)=>a+p.oi,0);
+  let best=Infinity;
+  for(const k of [...new Set(near.map(p=>p.k))]){let pain=0;
+   for(const p of near)pain+=p.oi*(p.type==="C"?Math.max(0,k-p.k):Math.max(0,p.k-k));
+   if(pain<best){best=pain;maxPain=k}}
+  const pdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+  for(const p of parsed.filter(p=>p.exp-now<30*86400000&&p.iv&&spot)){
+   const T=Math.max((p.exp-now)/31557600000,1/365),sig=p.iv/100;
+   if(!(sig>0))continue;
+   const d1=(Math.log(spot/p.k)+0.5*sig*sig*T)/(sig*Math.sqrt(T));
+   gex+=(p.type==="C"?1:-1)*(pdf(d1)/(spot*sig*Math.sqrt(T)))*p.oi*spot*spot*0.01}
+  const ivNear=(type,money)=>{let bestP=null,bd=1e9;
+   for(const p of near){if(p.type!==type||!p.iv||!spot)continue;
+    const dd=Math.abs(p.k/spot-money);if(dd<bd){bd=dd;bestP=p}}
+   return bestP?bestP.iv:null};
+  const putIv=ivNear("P",0.9),callIv=ivNear("C",1.1);atmIv=ivNear("C",1);
+  skew=(putIv!=null&&callIv!=null)?putIv-callIv:null}
+ let dvolNow=null,dvolPrev=null;
+ if(dvol.status==="fulfilled"){const rows=((dvol.value.result||{}).data)||[];
+  const closes=rows.map(r=>shNum(r[4])).filter(x=>x!=null);
+  if(closes.length){dvolNow=closes[closes.length-1];dvolPrev=closes[Math.max(0,closes.length-2)]}}
+ if(maxPain==null&&dvolNow==null)throw new Error("Deribit options/DVOL blocked");
+ const parts=[];
+ if(dvolNow!=null)parts.push("DVOL "+dvolNow.toFixed(1)+(dvolPrev?" ("+(dvolNow-dvolPrev>=0?"+":"")+(dvolNow-dvolPrev).toFixed(1)+")" :""));
+ if(atmIv!=null)parts.push("ATM IV "+atmIv.toFixed(1)+"%");
+ if(skew!=null)parts.push("skew "+(skew>=0?"+":"")+skew.toFixed(1));
+ if(maxPain!=null)parts.push("max pain "+money0(maxPain));
+ parts.push("gamma proxy "+(gex>=0?"+":"−")+"$"+Math.abs(Math.round(gex/1e6)).toLocaleString()+"M (approx, not dealer GEX)");
+ if(expiry)parts.push("expiry "+new Date(expiry).toLocaleDateString([],{month:"short",day:"numeric"}));
+ let lean=0;
+ if(spot&&maxPain)lean+=clamp((maxPain-spot)/spot*900,-35,35);
+ if(skew!=null)lean+=clamp(-skew*2.2,-30,30);
+ if(dvolNow!=null&&dvolPrev)lean+=clamp(-(dvolNow-dvolPrev)*4,-20,20);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"Deribit public",
+  value:{spot,maxPain,expiry,gex,skew,atmIv,dvol:dvolNow,oi}}}
+async function shMacro(){
+ const syms={DXY:"DX-Y.NYB",TNX:"^TNX",SPX:"^GSPC",NDX:"^IXIC",Gold:"GC=F",Oil:"CL=F",ETH:"ETH-USD",CME:"BTC=F"};
+ const out={};
+ await Promise.allSettled(Object.keys(syms).map(async name=>{
+  const d=await shJSON("yahoo:"+name,"https://query1.finance.yahoo.com/v8/finance/chart/"+
+   encodeURIComponent(syms[name])+"?range=5d&interval=15m",120,8000);
+  const res=d&&d.chart&&d.chart.result&&d.chart.result[0];
+  const closes=(((res||{}).indicators||{}).quote||[{}])[0].close||[];
+  const clean=closes.filter(v=>v!=null&&isFinite(v));
+  const px=res&&res.meta?shNum(res.meta.regularMarketPrice):null;
+  if(px!=null&&clean.length>4)out[name]={px,chg:(px/clean[Math.max(0,clean.length-5)]-1)*100}}));
+ if(!Object.keys(out).length){
+  const stooq={CME:"btc.f",Oil:"cl.f",Gold:"gc.f",DXY:"dx.f"};
+  await Promise.allSettled(Object.keys(stooq).map(async name=>{
+   const txt=await shText("stooq:"+name,"https://stooq.com/q/l/?s="+stooq[name]+"&f=sd2t2ohlcv&h&e=csv",900,8000);
+   const lines=txt.trim().split(/\r?\n/);if(lines.length<2)return;
+   const c=lines[1].split(","),open=shNum(c[3]),close=shNum(c[6]);
+   if(close!=null)out[name]={px:close,chg:open?(close/open-1)*100:0,delayed:true}}))}
+ if(!Object.keys(out).length)throw new Error("macro blocked (Yahoo/Stooq CORS)");
+ const w={SPX:14,NDX:14,ETH:16,DXY:-16,TNX:-12,Gold:-4,Oil:-5,CME:10};
+ let lean=0;const parts=[];
+ for(const name of Object.keys(syms)){const o=out[name];if(!o)continue;
+  lean+=clamp(o.chg*(w[name]||0),-28,28);
+  parts.push(name+" "+(name==="TNX"?o.px.toFixed(2)+"%":money0(o.px))+" "+(o.chg>=0?"+":"")+o.chg.toFixed(2)+"%"+(o.delayed?" delayed":""))}
+ const missing=Object.keys(syms).filter(n=>!out[n]);
+ return{lean:clamp(lean,-100,100),src:"Yahoo chart / Stooq delayed fallback",
+  detail:parts.join(" · ")+(missing.length?" · "+missing.join("/")+" unavailable (CORS)":""),
+  value:out}}
+async function shCalendar(){
+ const d=await shJSON("calendar","https://nfs.faireconomy.media/ff_calendar_thisweek.json",900,9000);
+ if(!Array.isArray(d))throw new Error("calendar shape empty");
+ const now=Date.now();
+ const upcoming=d.filter(e=>e.country==="USD"&&/high/i.test(e.impact||"")&&Date.parse(e.date)>now)
+  .sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+ const next=upcoming[0];
+ return{lean:0,src:"ForexFactory calendar (risk only)",
+  detail:next?"next USD high-impact: "+next.title+" · "+new Date(next.date).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"})
+   :"no USD high-impact event left this week",
+  value:{next:next||null,count:upcoming.length}}}
+async function shEth(){
+ const [tick,cand]=await Promise.allSettled([
+  shJSON("ethTick","https://api.exchange.coinbase.com/products/ETH-USD/ticker",15,7000),
+  shJSON("ethCand","https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=900",120,8000)]);
+ let px=null,chg=null;
+ if(tick.status==="fulfilled")px=shNum(tick.value.price);
+ if(cand.status==="fulfilled"&&Array.isArray(cand.value)&&cand.value.length>4){
+  const rows=cand.value.slice().sort((a,b)=>a[0]-b[0]);
+  const last=rows[rows.length-1][4],prev=rows[Math.max(0,rows.length-5)][4];
+  if(px==null)px=last;chg=(last/prev-1)*100}
+ if(px==null)throw new Error("ETH feed blocked");
+ return{lean:chg==null?0:clamp(chg*22,-70,70),src:"Coinbase ETH-USD",
+  detail:"ETH $"+px.toLocaleString(undefined,{maximumFractionDigits:0})+
+   (chg==null?"":" · 1h "+(chg>=0?"+":"")+chg.toFixed(2)+"%")+
+   (S.spot?" · ETH/BTC "+(px/S.spot).toFixed(4):""),
+  value:{px,chg}}}
+async function shDominance(){
+ const d=await shJSON("cgGlobal","https://api.coingecko.com/api/v3/global",180,9000);
+ const g=d&&d.data;if(!g)throw new Error("CoinGecko global empty");
+ const pct=g.market_cap_percentage||{};
+ const btc=shNum(pct.btc),eth=shNum(pct.eth),mcap=shNum(g.market_cap_change_percentage_24h_usd);
+ if(btc==null)throw new Error("dominance missing");
+ return{lean:mcap==null?0:clamp(mcap*9,-55,55),src:"CoinGecko global",
+  detail:"BTC dominance "+btc.toFixed(1)+"% · ETH "+(eth==null?"—":eth.toFixed(1)+"%")+
+   (mcap==null?"":" · total mcap 24h "+(mcap>=0?"+":"")+mcap.toFixed(2)+"%"),
+  value:{btc,eth,mcap}}}
+async function shSentiment(){
+ const [fng,trend,reddit]=await Promise.allSettled([
+  shJSON("fng","https://api.alternative.me/fng/?limit=1",300,8000),
+  shJSON("cgTrend","https://api.coingecko.com/api/v3/search/trending",300,9000),
+  shJSON("reddit","https://www.reddit.com/r/Bitcoin/hot.json?limit=25",900,9000)]);
+ const v={};const parts=[];
+ if(fng.status==="fulfilled"){const r=(fng.value.data||[])[0]||{};
+  v.fng=parseInt(r.value,10);v.fngLabel=r.value_classification;
+  if(isFinite(v.fng)){S.fng=v.fng;parts.push("Fear & Greed "+v.fng+" ("+v.fngLabel+")")}}
+ if(trend.status==="fulfilled"){const coins=trend.value.coins||[];
+  const idx=coins.findIndex(c=>/bitcoin/i.test(((c.item||{}).id||"")+" "+((c.item||{}).name||"")));
+  v.trendRank=idx>=0?idx+1:null;
+  parts.push(v.trendRank?"BTC trending #"+v.trendRank:"BTC not in trending top list")}
+ if(reddit.status==="fulfilled"){const kids=((reddit.value.data||{}).children)||[];
+  let pos=0,neg=0;
+  for(const k of kids){const t=String((k.data||{}).title||"").toLowerCase();
+   if(/bull|rally|surge|ath|record|buy|adoption|etf inflow/.test(t))pos++;
+   if(/crash|bear|dump|sell|hack|ban|fraud|collapse/.test(t))neg++}
+  v.social={pos,neg,n:kids.length};parts.push("Reddit titles +"+pos+"/−"+neg+" of "+kids.length)}
+ else parts.push("Reddit unavailable (blocked/CORS)");
+ parts.push("Google Trends unavailable (no no-key feed)");
+ if(!parts.length||(v.fng==null&&v.trendRank==null&&!v.social))
+  throw new Error("sentiment feeds blocked");
+ let lean=0;
+ if(isFinite(v.fng))lean+=v.fng<=25?32:v.fng>=75?-32:clamp((50-v.fng)*0.7,-30,30);
+ if(v.trendRank)lean+=clamp(18-v.trendRank*2,-10,16);
+ if(v.social&&v.social.n)lean+=((v.social.pos-v.social.neg)/v.social.n)*35;
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),
+  src:"Alternative.me / CoinGecko / Reddit attempt",value:v}}
+async function shOnchain(){
+ const [mp,fees,recent,cm,stats]=await Promise.allSettled([
+  shJSON("mempool","https://mempool.space/api/mempool",300,9000),
+  shJSON("mempoolFees","https://mempool.space/api/v1/fees/recommended",300,9000),
+  shJSON("mempoolRecent","https://mempool.space/api/mempool/recent",300,9000),
+  shJSON("coinmetrics","https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=AdrActCnt,CapMVRVCur&frequency=1d&page_size=30",1800,10000),
+  shJSON("bcStats","https://api.blockchain.info/stats",600,9000)]);
+ const v={};const parts=[];
+ if(mp.status==="fulfilled"){v.mempool={count:mp.value.count,vsize:mp.value.vsize};
+  parts.push("mempool "+Number(mp.value.count).toLocaleString()+" tx")}
+ if(fees.status==="fulfilled"){v.fees=fees.value;
+  parts.push("fast fee "+fees.value.fastestFee+" sat/vB")}
+ if(recent.status==="fulfilled"&&Array.isArray(recent.value)){
+  v.pendingWhales=recent.value.filter(x=>x.value>=1e8).length;
+  parts.push("pending ≥1BTC tx "+v.pendingWhales)}
+ if(cm.status==="fulfilled"){const rows=cm.value.data||[];
+  if(rows.length>=2){const last=rows[rows.length-1],week=rows[Math.max(0,rows.length-8)];
+   v.active=shNum(last.AdrActCnt);v.activeWeek=shNum(week.AdrActCnt);
+   v.mvrv=shNum(last.CapMVRVCur);v.mvrvWeek=shNum(week.CapMVRVCur);v.asOf=last.time;
+   if(v.active!=null)parts.push("active addresses "+Math.round(v.active).toLocaleString());
+   if(v.mvrv!=null)parts.push("MVRV "+v.mvrv.toFixed(2))}}
+ if(stats.status==="fulfilled"){v.hashRate=shNum(stats.value.hash_rate);
+  if(v.hashRate!=null)parts.push("hash rate "+Math.round(v.hashRate).toLocaleString()+" GH/s")}
+ parts.push("SOPR unavailable (keyed)");
+ if(parts.length<2)throw new Error("on-chain feeds blocked");
+ let lean=0;
+ if(v.active&&v.activeWeek)lean+=clamp((v.active/v.activeWeek-1)*260,-35,35);
+ if(v.mvrv!=null)lean+=clamp((1.6-v.mvrv)*18,-30,30);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),
+  src:"mempool.space / CoinMetrics community",value:v}}
+async function shMining(){
+ const [hr,da]=await Promise.allSettled([
+  shJSON("hashrate","https://mempool.space/api/v1/mining/hashrate/3d",600,9000),
+  shJSON("diffAdj","https://mempool.space/api/v1/difficulty-adjustment",600,9000)]);
+ const v={};const parts=[];
+ if(hr.status==="fulfilled"){v.hashrate=shNum(hr.value.currentHashrate);
+  v.difficulty=shNum(hr.value.currentDifficulty);
+  if(v.hashrate!=null)parts.push("hashrate "+(v.hashrate/1e18).toFixed(0)+" EH/s")}
+ if(da.status==="fulfilled"){v.diffChange=shNum(da.value.difficultyChange);
+  v.remainingBlocks=da.value.remainingBlocks;
+  if(v.diffChange!=null)parts.push("difficulty adj "+(v.diffChange>=0?"+":"")+v.diffChange.toFixed(2)+"%")}
+ if(!parts.length)throw new Error("mining feed blocked");
+ return{lean:0,detail:parts.join(" · ")+" · context only",src:"mempool.space mining",value:v}}
+async function shStable(){
+ const rows=await shJSON("stableSupply","https://stablecoins.llama.fi/stablecoincharts/all",1800,12000);
+ if(!Array.isArray(rows)||rows.length<8)throw new Error("stablecoin supply empty");
+ const val=r=>{const t=r.totalCirculatingUSD||{};
+  return shNum(t.peggedUSD!=null?t.peggedUSD:Object.values(t)[0])};
+ const last=val(rows[rows.length-1]),week=val(rows[rows.length-8]);
+ if(last==null)throw new Error("stablecoin supply missing");
+ const chg=week?(last/week-1)*100:null;
+ return{lean:chg==null?0:clamp(chg*28,-55,55),src:"DefiLlama stablecoins",
+  detail:"stablecoin supply $"+(last/1e9).toFixed(1)+"B"+
+   (chg==null?"":" · 7d "+(chg>=0?"+":"")+chg.toFixed(2)+"%"),
+  value:{total:last,weekAgo:week,chg}}}
+function shUnavailable(reason){return async()=>{throw new Error(reason)}}
+const SH_JOBS=[
+ ["kalshiDepth","Kalshi book + trades","fast",1.2,5,30,shKalshi],
+ ["brtiBooks","BRTI constituent books","fast",1.2,10,45,shBrti],
+ ["tape","Tape CVD / whale / sweep / footprint","fast",1.1,5,30,shTape],
+ ["okxPerp","OKX funding/OI/liq/L-S/basis","fast",1.0,15,90,shOkx],
+ ["bybitPerp","Bybit funding/OI/L-S/basis","fast",0.8,15,90,shBybit],
+ ["polymarket","Polymarket BTC 15m","fast",0.9,10,60,shPoly],
+ ["eth","ETH momentum","med",0.6,15,120,shEth],
+ ["deribit","Deribit DVOL/skew/gamma/max pain","med",0.8,60,300,shDeribit],
+ ["macro","Macro DXY/yields/equities/gold/oil/CME","med",0.8,120,900,shMacro],
+ ["calendar","Economic calendar","med",0.4,900,3600,shCalendar],
+ ["dominance","BTC/ETH dominance","med",0.5,180,900,shDominance],
+ ["sentiment","Fear & Greed / social / trending","med",0.5,300,1800,shSentiment],
+ ["onchain","Mempool / active / MVRV","slow",0.5,300,1800,shOnchain],
+ ["mining","Mining hashrate/difficulty","slow",0.3,600,3600,shMining],
+ ["stablecoin","Stablecoin supply","slow",0.5,1800,7200,shStable],
+ ["lmax","LMAX Digital book","slow",0.4,900,900,shUnavailable("no public REST feed / socket silence (keyed)")],
+ ["etf","ETF flows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
+ ["exchangeFlow","Exchange in/outflows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
+ ["sopr","SOPR","slow",0.5,900,900,shUnavailable("keyed on-chain metric")],
+ ["trends","Google Trends / borrow rates","slow",0.3,900,900,shUnavailable("no no-key browser feed")]];
+function pollShadow(force){
+ const tiers=force?["fast","med","slow"]:["fast","med","slow"];
+ for(const tier of tiers){
+  if(SH.tierBusy[tier]&&!force)continue;
+  const jobs=SH_JOBS.filter(j=>j[2]===tier);
+  SH.tierBusy[tier]=true;
+  (async()=>{try{
+    for(let i=0;i<jobs.length;i+=6){
+     await Promise.allSettled(jobs.slice(i,i+6).map(j=>
+      shJob(j[0],j[1],j[2],j[3],j[4],j[5],j[6],force)))}
+   }finally{SH.tierBusy[tier]=false;shRenderSoon()}})()}}
+function shEntry(key){return SH.reg[key]||null}
+function shLive(key){const e=shEntry(key);return e&&e.status==="live"?e:null}
+function shFactorOverride(rank){
+ const rec=recordStats();
+ const map={
+  6:()=>{const s=shSummary();return s.total?
+   ["Node Map "+s.live+"/"+s.total+" feeds live · coverage "+s.coverage.toFixed(0)+"%"+
+    (s.upPct==null?"":" · shadow lean "+(s.upPct>=50?"UP ":"DOWN ")+Math.max(s.upPct,100-s.upPct).toFixed(1)+"%"),
+    s.lean]:null},
+  16:()=>{const s=shSummary();return s.total?
+   ["feed health "+s.live+"/"+s.total+" live · coverage "+s.coverage.toFixed(0)+"%",s.coverage-50]:null},
+  20:()=>rec.graded.length&&rec.brier!=null&&rec.mbrier!=null?
+   ["Titan Brier "+rec.brier.toFixed(3)+" vs market "+rec.mbrier.toFixed(3)+" (n="+rec.graded.length+")",
+    clamp((rec.mbrier-rec.brier)*600,-80,80)]:null,
+  29:()=>{const e=shLive("kalshiDepth");return e?["Kalshi resting YES "+Math.round(e.value.yes).toLocaleString()+
+    " / NO "+Math.round(e.value.no).toLocaleString(),e.lean]:null},
+  30:()=>{const e=shLive("tape");return e?["whale net $"+Math.round(e.value.whaleBuy-e.value.whaleSell).toLocaleString()+
+    " · "+e.value.large+" large prints",e.lean]:null},
+  31:()=>{const e=shLive("okxPerp");return e&&e.value.liq?
+   ["OKX 1h liquidations $"+Math.round(e.value.liq.total).toLocaleString()+
+    " (long $"+Math.round(e.value.liq.longUsd).toLocaleString()+" / short $"+Math.round(e.value.liq.shortUsd).toLocaleString()+")",
+    clamp(((e.value.liq.shortUsd-e.value.liq.longUsd)/Math.max(e.value.liq.total,1))*70,-70,70)]:null},
+  32:()=>{const e=shLive("okxPerp")||shLive("bybitPerp");
+   return e&&e.value.funding!=null?["funding "+(e.value.funding*100).toFixed(4)+"% · "+e.src,
+    clamp(-e.value.funding*60000,-60,60)]:null},
+  33:()=>{const e=shLive("okxPerp")||shLive("bybitPerp");
+   return e&&e.value.oiUsd!=null?["perp OI $"+Math.round(e.value.oiUsd/1e6).toLocaleString()+"M · "+e.src,35]:null},
+  40:()=>{const e=shLive("kalshiDepth")||shLive("brtiBooks");
+   return e?[e.detail,e.lean]:null},
+  41:()=>{const e=shLive("tape");return e?[e.detail,e.lean]:null},
+  42:()=>{const e=shLive("brtiBooks");return e?
+   ["venue race "+Object.keys(e.value.books).length+"/7 live · dispersion "+e.value.dispersion.toFixed(1)+"bps",e.lean]:null},
+  43:()=>{const e=shLive("polymarket");return e?["Polymarket "+e.detail,e.lean]:null},
+  44:()=>{const e=shLive("okxPerp")||shLive("bybitPerp");
+   if(e&&e.value.basis!=null)return["perp basis "+(e.value.basis>=0?"+":"")+e.value.basis.toFixed(3)+"% · "+e.src,
+    clamp(e.value.basis*220,-70,70)];
+   const m=shLive("macro");return m&&m.value.CME?
+    ["CME "+money0(m.value.CME.px)+" "+(m.value.CME.chg>=0?"+":"")+m.value.CME.chg.toFixed(2)+"%",clamp(m.value.CME.chg*30,-60,60)]:null},
+  45:()=>{const e=shLive("macro");return e?[e.detail,e.lean]:null},
+  46:()=>{const c=shLive("calendar"),s=shLive("sentiment");
+   if(c||s)return[[c?c.detail:null,s?s.detail:null].filter(Boolean).join(" · "),s?s.lean:0];
+   return null},
+  49:()=>rec.graded.length>=5?
+   ["analog library n="+rec.graded.length+" graded · win "+(rec.wins/rec.graded.length*100).toFixed(1)+"%",
+    clamp((rec.wins/rec.graded.length-0.5)*120,-60,60)]:null};
+ const fn=map[rank];return fn?fn():null}
+const SH_KEYWORDS=[
+ [/polymarket|prediction market/,"polymarket"],
+ [/liquidation|liq |heatmap/,"okxPerp"],
+ [/funding/,"okxPerp"],
+ [/open interest|\boi\b/,"okxPerp"],
+ [/long.short|long\/short|account ratio/,"okxPerp"],
+ [/basis|cme|cot/,"macro"],
+ [/gamma|max pain|skew|dvol|implied vol|options|expiry pin/,"deribit"],
+ [/dxy|dollar index|yield|treasury|nasdaq|s&p|equit|gold|oil|macro/,"macro"],
+ [/calendar|cpi|fomc|fed |jobs report|event risk/,"calendar"],
+ [/dominance/,"dominance"],
+ [/ethereum|\beth\b/,"eth"],
+ [/fear|greed|sentiment|social|reddit|trending|news/,"sentiment"],
+ [/mempool|active address|mvrv|on.chain|whale transfer/,"onchain"],
+ [/sopr/,"sopr"],
+ [/mining|hashrate|hashprice|difficulty|miner/,"mining"],
+ [/stablecoin/,"stablecoin"],
+ [/etf/,"etf"],
+ [/exchange (in|out)flow|netflow|exchange flow/,"exchangeFlow"],
+ [/lmax/,"lmax"],
+ [/google trends|borrow rate/,"trends"],
+ [/kalshi.*(book|depth|trade|tape)|book depth|order.?book|iceberg|spoof|wall/,"kalshiDepth"],
+ [/constituent|brti|venue|cross.exchange|lead.lag|dispersion|coinbase premium/,"brtiBooks"],
+ [/cvd|footprint|whale|sweep|tape|taker|aggress/,"tape"],
+ [/bybit/,"bybitPerp"],
+ [/okx|perp/,"okxPerp"],
+ [/data feed|node map|feed health|feed/,"brtiBooks"]];
+function shBrainFactor(idea){
+ if(["UI","Fun","Community","Learn","Product"].includes(idea.c))return null;
+ const name=idea.n.toLowerCase();
+ for(const [re,key] of SH_KEYWORDS){if(!re.test(name))continue;
+  const e=shEntry(key);if(!e)return null;
+  if(e.status==="live")return{status:"live",value:e.label+": "+e.detail,lean:e.lean,
+   weight:Math.min(0.5,25/Math.max(idea.r,25))};
+  return{status:"shadow",value:"shadow — "+e.label+" "+e.status+" · weight 0",lean:null,weight:0}}
+ return null}
+
 renderLearn();render();
 setTimeout(()=>$("awakens").classList.add("done"),1100);
 refreshAll(true);
