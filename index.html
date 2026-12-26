@@ -78,8 +78,31 @@ nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--su
 nav .inner{max-width:768px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{padding:12px 4px;font-size:11px;font-family:Cinzel,serif;font-weight:700;letter-spacing:.03em;background:transparent;border:0;color:var(--dim);cursor:pointer;min-height:48px}
 @media(min-width:640px){nav button{font-size:12px}}nav button.on{color:var(--arc)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{overscroll-behavior-y:contain}body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 18% 22%,color-mix(in srgb,var(--arc) 13%,transparent) 0 2px,transparent 3px),radial-gradient(circle at 82% 16%,color-mix(in srgb,var(--arc) 11%,transparent) 0 2px,transparent 3px),radial-gradient(circle at 68% 78%,color-mix(in srgb,var(--arc) 9%,transparent) 0 2px,transparent 3px),linear-gradient(115deg,transparent 42%,color-mix(in srgb,var(--arc) 5%,transparent) 50%,transparent 58%);background-size:190px 190px,240px 240px,280px 280px,420px 420px;animation:nodeFlow 9s linear infinite;opacity:.75}.wrap,nav{position:relative;z-index:1}nav{position:fixed}
+@keyframes nodeFlow{to{background-position:190px 95px,-240px 120px,140px -280px,420px 0}}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:70;width:54px;height:54px;margin-left:-27px;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-76px) scale(.82);transition:opacity .18s ease;background:radial-gradient(circle,color-mix(in srgb,var(--arc) 24%,transparent),transparent 68%)}
+#ptr .ring{width:42px;height:42px;border-radius:50%;border:3px solid color-mix(in srgb,var(--arc) 28%,transparent);border-top-color:var(--arc);border-right-color:#fff;box-shadow:0 0 22px color-mix(in srgb,var(--arc) 75%,transparent),inset 0 0 16px color-mix(in srgb,var(--arc) 45%,transparent);display:grid;place-items:center}
+#ptr .core{width:13px;height:13px;border-radius:50%;background:var(--arc);box-shadow:0 0 18px var(--arc);animation:titanPulse 1s ease-in-out infinite}
+#ptr.ready .ring{border-color:var(--arc);border-top-color:#fff}
+#ptr.refreshing{opacity:1!important;transform:translateY(0) scale(1)!important}
+#ptr.refreshing .ring{animation:titanSpin .72s linear infinite}
+@keyframes titanSpin{to{transform:rotate(360deg)}}
+@keyframes titanPulse{50%{transform:scale(1.45);opacity:.55}}
+h1{animation:titleGlow 2.6s ease-in-out infinite}
+@keyframes titleGlow{50%{text-shadow:0 0 30px color-mix(in srgb,var(--arc) 90%,transparent),0 0 58px color-mix(in srgb,var(--arc) 38%,transparent)}}
+.verdict-card{animation:cardBreath 3.2s ease-in-out infinite}
+@keyframes cardBreath{50%{box-shadow:0 0 58px color-mix(in srgb,var(--arc) 24%,transparent)}}
+.needle{transition:all .35s ease;filter:drop-shadow(0 0 6px var(--arc));animation:needlePulse 1.6s ease-in-out infinite}
+@keyframes needlePulse{50%{stroke-width:5;filter:drop-shadow(0 0 12px var(--arc))}}
+.live{display:inline-block;animation:livePulse 1s ease-in-out infinite}
+@keyframes livePulse{50%{opacity:.45;text-shadow:0 0 14px var(--up)}}
+.pillcard{transition:border-color .25s,box-shadow .25s,transform .25s}.pillcard.selected{animation:pillPulse 2s ease-in-out infinite}
+@keyframes pillPulse{50%{box-shadow:0 0 36px color-mix(in srgb,var(--arc) 34%,transparent)}}
+.flowbar i{transition:width .35s ease}.tile .val,.askrow .val{transition:color .25s}
+.chart circle{animation:titanPulse 1.2s ease-in-out infinite;transform-origin:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}body::before{display:none}}
 </style></head><body>
+<div id="ptr" aria-hidden="true"><div class="ring"><div class="core"></div></div></div>
 <div id="awakens" aria-hidden="true"><div><div class="awake-title">TITAN</div><div class="awake-sub">Colossal strength · BTC 15-minute · paper only</div><div class="awake-line">TITAN AWAKENS…</div></div></div>
 <div class="wrap">
 <header>
@@ -198,14 +221,14 @@ const pct1=x=>x==null||!isFinite(x)?"—":x.toFixed(1)+"%";
 const normCdf=x=>0.5*(1+Math.tanh(x*0.7978845608*(1+0.044715*x*x)));
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const S={mode:localStorage.getItem("titanMode")||"Live",theme:localStorage.getItem("titanTheme")||"obsidian",tab:"core",pill:0,group:"All",offset:0,
-mkt:null,target:null,spot:null,venues:{},candles:[],flow:null,funding:null,oi:null,fng:null,feeds:{},lastOk:0,error:"",state:null,deep:null,deepKey:"",recording:false};
+mkt:null,target:null,spot:null,venues:{},candles:[],flow:null,funding:null,oi:null,fng:null,feeds:{},lastOk:0,error:"",state:null,deep:null,deepKey:"",recording:false,refreshing:false,refreshQueued:false,lastCandles:0,lastFlow:0,lastData:0,lastGrade:0};
 function feed(n,ok){S.feeds[n]={ok:!!ok,at:Date.now()}}
 async function getJSON(url,ms=7000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 async function pollMarket(){try{const d=await getJSON("https://orb-market-proxy.marquezmcd1.workers.dev/markets"),now=Date.now();
 const ms=(d.markets||[]).filter(m=>{const fs=parseFloat(m.floor_strike),o=Date.parse(m.open_time),cl=Date.parse(m.close_time);return isFinite(fs)&&fs>0&&o<=now&&now<cl}).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
 S.mkt=ms[0]||null;S.target=S.mkt?parseFloat(S.mkt.floor_strike):null;feed("Kalshi book",!!S.mkt);if(S.mkt)S.error=""}catch(e){S.mkt=null;S.target=null;feed("Kalshi book",false);S.error="exact Kalshi target unavailable"}}
-async function pollSpot(){try{const d=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/ticker");S.spot=parseFloat(d.price);S.venues.Coinbase=S.spot;feed("Coinbase spot",isFinite(S.spot))}catch(e){feed("Coinbase spot",false)}
-try{const d=await getJSON("https://api.kraken.com/0/public/Ticker?pair=XBTUSD"),k=Object.values(d.result||{})[0],v=k?parseFloat(k.c[0]):NaN;if(isFinite(v))S.venues.Kraken=v;feed("Kraken",isFinite(v))}catch(e){feed("Kraken",false)}}
+async function pollSpot(){try{const d=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/ticker",3500);S.spot=parseFloat(d.price);S.venues.Coinbase=S.spot;feed("Coinbase spot",isFinite(S.spot))}catch(e){feed("Coinbase spot",false)}}
+async function pollKraken(){try{const d=await getJSON("https://api.kraken.com/0/public/Ticker?pair=XBTUSD",5000),k=Object.values(d.result||{})[0],v=k?parseFloat(k.c[0]):NaN;if(isFinite(v))S.venues.Kraken=v;feed("Kraken",isFinite(v))}catch(e){feed("Kraken",false)}}
 async function pollCandles(){try{const d=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60");
 S.candles=d.slice(0,60).reverse().map(c=>({t:c[0]*1000,l:c[1],h:c[2],o:c[3],c:c[4],v:c[5]}));feed("Coinbase candles",S.candles.length>5)}catch(e){feed("Coinbase candles",false)}}
 async function pollFlow(){try{const d=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=100");let buy=0,sell=0;
@@ -237,7 +260,7 @@ const against=(call==="UP"&&mom<0)||(call==="DOWN"&&mom>0)?Math.abs(mom)/28:0;
 const flipRisk=clamp((100-leader)+minsLeft*.55+against,0,49.9);
 const askCents=(call==="UP"?yesAsk:noAsk)*100,fairCents=leader,maxCents=Math.max(1,Math.round(leader-6));
 const feeCents=7*(askCents/100)*(1-askCents/100),edge=leader-askCents-feeCents;
-const spread=Math.abs(yesAsk-yesBid)*100,fresh=now-S.lastOk<20000;
+const spread=Math.abs(yesAsk-yesBid)*100,fresh=now-S.lastOk<10000;
 const gates=[{name:"Edge gate",pass:edge>=5,detail:"edge "+(edge>=0?"+":"")+edge.toFixed(0)+"¢ after ~"+feeCents.toFixed(1)+"¢ fees (need ≥5¢)"},
 {name:"Price gate",pass:askCents<=maxCents,detail:"ask "+askCents.toFixed(1)+"¢ vs max "+maxCents+"¢"},
 {name:"Feed gate",pass:fresh&&spread<=5,detail:"spot "+Math.max(0,Math.round((now-S.lastOk)/1000))+"s old · spread "+spread.toFixed(1)+"¢"}];
@@ -311,7 +334,7 @@ return{rows,graded,wins,losses,pw,pl:paper.length-pw,pnl,pending:rows.length-gra
 function fmtTime(t){return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function tzName(){try{return new Intl.DateTimeFormat([],{timeZoneName:"short"}).formatToParts(new Date()).find(p=>p.type==="timeZoneName").value}catch(e){return ""}}
 function renderHeader(){const x=S.state,now=Date.now();
-if(x){const secs=Math.max(0,Math.floor((x.close-now)/1000)),fresh=now-S.lastOk<20000;
+if(x){const secs=Math.max(0,Math.floor((x.close-now)/1000)),fresh=now-S.lastOk<10000;
 $("headerMeta").innerHTML=x.ticker+" · window "+fmtTime(x.open)+"–"+fmtTime(x.close)+" "+tzName()+" · minute "+Math.max(1,Math.floor(x.minuteIn)+1)+" · <b>"+Math.floor(secs/60)+":"+String(secs%60).padStart(2,"0")+"</b> left · <span class='"+(fresh?"live":"stale")+"'>● "+(fresh?"LIVE":"STALE")+"</span>"+(S.mode!=="Live"?" · "+S.mode:"")}
 else $("headerMeta").textContent="TITAN AWAKENS…";
 $("feedErr").hidden=!S.error;if(S.error)$("feedErr").textContent="Feed issue: "+S.error+" — showing last known / shadow state."}
@@ -365,11 +388,11 @@ return '<div class="winrow"><span class="wintime">'+fmtTime(w.open)+" "+tzName()
 '<div style="padding:16px 0;font-size:14px;color:var(--dim)">No windows recorded yet. The 15-minute recorder starts the ledger — or tap Record on Core.</div>'}
 function renderLearn(){$("learnCards").innerHTML=LEARN.map(x=>'<article class="card"><h2>'+x[0]+"</h2><p>"+x[1]+"</p></article>").join("")}
 function render(){document.body.dataset.theme=S.theme;$("modeSel").value=S.mode;$("themeSel").value=S.theme;
-compute();renderHeader();renderCore();renderRadar();renderBrain();renderRecord();
+compute();renderHeader();renderCore();if(S.tab==="radar")renderRadar();if(S.tab==="brain")renderBrain();if(S.tab==="record")renderRecord();
 const x=S.state,minute=x?Math.floor(x.minuteIn)+1:0;
 if(x&&$("deepAuto").checked&&(minute===5||minute===11)&&S.deepKey!==x.ticker+"-"+minute){S.deepKey=x.ticker+"-"+minute;runDeep()}}
 function showTab(name){S.tab=name;document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name));
-document.querySelectorAll("#menu button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("#menu button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));render();window.scrollTo({top:0,behavior:"smooth"})}
 let deepWorker=null;
 function runDeep(){const x=S.state;if(!x){$("deepOut").textContent="Deep check unavailable — waiting for spot + exact target.";return}
 const code="onmessage=e=>{const{forecast,target,sigma}=e.data;let seed=987654321;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};let up=0;const N=1000000;for(let i=0;i<N;i+=2){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();const z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);for(const s of[1,-1])if(forecast+s*z*sigma>=target)up++;if(i%100000===0)postMessage({done:i})}postMessage({done:N,up})}";
@@ -392,14 +415,57 @@ catch(e){$("recordStatus").textContent="Record failed — try again.";$("recordS
 S.recording=false;$("recordBtn").disabled=false;$("recordBtn").textContent="RECORD THIS WINDOW + GRADE SETTLED";render()};
 $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state:S.state,record:recordData(),feeds:S.feeds},null,2)],{type:"application/json"});
 const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="titan-evidence.json";a.click()};
-async function tick(){await Promise.allSettled([pollMarket(),pollSpot(),pollCandles(),pollFlow()]);if(S.spot&&S.mkt)S.lastOk=Date.now();render();captureRecord(false)}
-async function slow(){await pollData();render()}
+async function refreshAll(force=false){
+ if(S.refreshing){if(force)S.refreshQueued=true;return}
+ S.refreshing=true;const ptr=$("ptr");if(force)ptr.classList.add("refreshing");
+ try{
+  const now=Date.now(),jobs=[pollMarket(),pollSpot()];
+  if(force||now-S.lastCandles>=3000){S.lastCandles=now;jobs.push(pollCandles())}
+  if(force||now-S.lastFlow>=3000){S.lastFlow=now;jobs.push(pollFlow(),pollKraken())}
+  if(force||now-S.lastData>=60000){S.lastData=now;jobs.push(pollData())}
+  if(force||now-S.lastGrade>=15000){S.lastGrade=now;jobs.push(gradeRecord())}
+  await Promise.allSettled(jobs);
+  if(S.spot&&S.mkt&&S.feeds["Coinbase spot"]?.ok&&S.feeds["Kalshi book"]?.ok)S.lastOk=Date.now();
+  render();captureRecord(false);
+ }finally{
+  S.refreshing=false;ptr.classList.remove("refreshing","ready");ptr.style.opacity="";ptr.style.transform="";
+  if(S.refreshQueued){S.refreshQueued=false;refreshAll(true)}
+ }
+}
+async function tick(){return refreshAll(false)}
+async function slow(){S.lastData=0;return refreshAll(false)}
+/* Pull-to-refresh: Titan orb only, no words. */
+let ptrStartY=null,ptrPull=0;
+addEventListener("touchstart",e=>{
+ if(scrollY<=0&&e.touches.length===1){ptrStartY=e.touches[0].clientY;ptrPull=0}
+},{passive:true});
+addEventListener("touchmove",e=>{
+ if(ptrStartY==null||S.refreshing)return;
+ ptrPull=e.touches[0].clientY-ptrStartY;
+ if(ptrPull>0&&scrollY<=0){
+  const pull=Math.min(ptrPull,150),ptr=$("ptr");
+  ptr.style.opacity=String(Math.min(1,pull/72));
+  ptr.style.transform="translateY("+(-76+pull*.72)+"px) scale("+(.82+Math.min(.18,pull/500))+") rotate("+(pull*2.4)+"deg)";
+  ptr.classList.toggle("ready",pull>=86);
+  if(pull>8&&e.cancelable)e.preventDefault();
+ }
+},{passive:false});
+function ptrEnd(){
+ if(ptrStartY==null)return;
+ const go=ptrPull>=86&&scrollY<=0,ptr=$("ptr");
+ ptrStartY=null;ptrPull=0;
+ if(go)refreshAll(true);
+ else{ptr.classList.remove("ready");ptr.style.opacity="";ptr.style.transform=""}
+}
+addEventListener("touchend",ptrEnd,{passive:true});
+addEventListener("touchcancel",ptrEnd,{passive:true});
 renderLearn();render();
 setTimeout(()=>$("awakens").classList.add("done"),1100);
-tick();slow();gradeRecord().then(render);
-setInterval(()=>{if(!document.hidden)tick()},5000);
-setInterval(()=>{if(!document.hidden)slow()},60000);
-setInterval(()=>{if(!document.hidden)renderHeader()},1000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();gradeRecord().then(render)}});
+refreshAll(true);
+setInterval(()=>{if(!document.hidden)refreshAll(false)},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll(true)});
+addEventListener("online",()=>refreshAll(true));
+addEventListener("pageshow",()=>refreshAll(true));
+addEventListener("focus",()=>refreshAll(true));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
