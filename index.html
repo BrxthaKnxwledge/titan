@@ -115,6 +115,26 @@ h1{animation:titleGlow 2.6s ease-in-out infinite}
 .promo{text-align:center;padding:20px 16px}.promo .awake{font-family:Cinzel,serif;font-weight:900;letter-spacing:.18em;font-size:26px;color:var(--arc)}
 input[type=url],input[type=text],textarea{margin-top:4px;width:100%;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:10px 12px;min-height:44px;font:inherit;font-size:13px}
 textarea{min-height:118px;resize:vertical}.note{font-size:12px;color:var(--dim)}@media(max-width:520px){.tiergrid{grid-template-columns:1fr}}
+
+/* v8 surfaces: accessibility/layout modes, print, alarm, gesture overlay */
+body.v8-large .wrap{font-size:18px}body.v8-large .fval,body.v8-large .note,body.v8-large .explainer{font-size:15px}
+body.v8-large .tile .val{font-size:17px}body.v8-large .fname{font-size:16px}
+body.v8-thumb nav button{min-height:60px;font-size:13px}body.v8-thumb .recordbtn{position:sticky;bottom:84px;z-index:5}
+body.v8-thumb button.act,body.v8-thumb button.ghost{min-height:52px}
+@media(orientation:landscape){body.v8-landscape .wrap{max-width:1100px}body.v8-landscape .tiles{grid-template-columns:repeat(6,1fr)}body.v8-landscape .statrow{grid-template-columns:repeat(3,1fr)}}
+body.v8-contrast{--bg:#000;--surface:#000;--text:#fff;--dim:#e8eef7;--border:#fff;--arc:#ffff00;--up:#00ff88;--down:#ff7777;--stone:#111}
+body.v8-colorblind{--up:#56b4e9;--down:#e69f00;--arc:#f0e442}
+body.v8-compact .factor{padding:5px 0}body.v8-compact .card{border-radius:10px}body.v8-compact .tiles{gap:4px}
+body.v8-privacy #statBook,body.v8-privacy #statRecord,body.v8-privacy #recordGrid,body.v8-privacy #windowsList{filter:blur(7px)}
+body.v8-pro .promo{display:none}
+body.v8-alarm.alarm-on{box-shadow:inset 0 0 0 4px var(--down)}
+#v8AlertBar{position:fixed;left:12px;right:12px;bottom:84px;z-index:40;background:var(--surface);border:1px solid var(--down);border-radius:12px;padding:10px 12px;font-size:13px;display:none}
+#v8AlertBar.on{display:block}
+#v8Gesture{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.82);display:none;place-items:center;padding:20px}
+#v8Gesture.on{display:grid}
+.v8panel{font-size:var(--v8fs,14px)}.v8panel p{color:var(--dim)}
+.v8grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media print{nav,#ptr,#awakens,.recordbtn,button{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}.wrap{max-width:none;padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}body::before{display:none}}
 </style></head><body>
 <div id="ptr" aria-hidden="true"><div class="ring"><div class="core"></div></div></div>
@@ -161,7 +181,7 @@ textarea{min-height:118px;resize:vertical}.note{font-size:12px;color:var(--dim)}
 <ul class="gates" id="gates"></ul>
 </div>
 <div class="card chart-card"><h2>CHART · LAST 60 MIN</h2><div id="chartBox"></div>
-<div class="footnote">*Coinbase spot approximation. Settlement is CF Benchmarks BRTI average — graded on Kalshi's official result only.</div></div>
+<div class="footnote" id="crosshairOut">Tap/drag chart: synced crosshair shows candle close vs target.</div><div class="footnote">*Coinbase spot approximation. Settlement is CF Benchmarks BRTI average — graded on Kalshi's official result only.</div></div>
 <div class="statrow">
 <div class="card stat"><div class="label">Record</div><div class="val" id="statRecord">0–0</div></div>
 <div class="card stat"><div class="label">$5 paper book</div><div class="val" id="statBook">+$0.00</div></div>
@@ -228,7 +248,87 @@ textarea{min-height:118px;resize:vertical}.note{font-size:12px;color:var(--dim)}
 <article class="card imp" style="margin-top:12px"><h2>MINUTE-5 CALL FORMAT</h2>
 <p>Chat calls use minute 5 (:05/:20/:35/:50 local), not minute 1. Format: window · target · Titan UP/DOWN · flip · Sync · buyers/sellers · ask/fair/max · PAPER/NO TRADE · record · shadow coverage. Before minute 5 this is a preview, never the official call.</p>
 <textarea id="minute5Text" readonly></textarea>
-<div class="tools"><button class="ghost" id="minute5Copy">Copy minute-5 format</button><div class="status" id="minute5Status"></div></div></article></section>
+<div class="tools"><button class="ghost" id="minute5Copy">Copy minute-5 format</button><div class="status" id="minute5Status"></div></div></article>
+<article class="card imp v8panel" id="v8Surfaces" style="margin-top:12px"><h2>TITAN SURFACES · v8</h2>
+<p>Real in-app surfaces, device-local, paper only. Toggles persist on this device; none move Titan %, PAPER/NO TRADE, or the record.</p>
+<div class="v8grid">
+<button class="ghost" data-v8="large">Large text</button><button class="ghost" data-v8="thumb">One-hand thumb</button>
+<button class="ghost" data-v8="landscape">Compact landscape</button><button class="ghost" data-v8="contrast">High contrast</button>
+<button class="ghost" data-v8="colorblind">Colorblind-safe</button><button class="ghost" data-v8="compact">Density: compact</button>
+<button class="ghost" data-v8="privacy">Privacy blur</button><button class="ghost" data-v8="pro">Professional mode</button>
+<button class="ghost" data-v8="alarm">Silent alarm border</button><button class="ghost" data-v8="haptic">Haptic alerts</button>
+<button class="ghost" data-v8="swipe">Swipe tab navigation</button><button class="ghost" data-v8="pin">Pin this panel</button>
+<button class="ghost" id="v8GestureBtn">Gesture tutorial</button><button class="ghost" id="v8PrintBtn">Print-friendly report</button>
+<button class="ghost" id="v8FontDown">Panel font −</button><button class="ghost" id="v8FontUp">Panel font +</button>
+</div><div class="status" id="v8SurfaceStatus"></div>
+<div class="tools"><label class="label">Command palette — type core / radar / brain / record / learn / export / print / deep, Enter runs it
+<input type="text" id="v8Cmd" placeholder="e.g. brain" autocomplete="off"></label>
+<p class="note">Keyboard: 1 Core · 2 Radar · 3 Brain · 4 Record · 5 Learn (when not typing). Layout presets:
+<button class="ghost" data-v8preset="decision">Decision</button> <button class="ghost" data-v8preset="study">Study</button>
+<button class="ghost" data-v8preset="audit">Audit</button></p>
+<p class="note">Tap-a-number explainer:
+<button class="ghost" data-v8explain="target">Target</button> <button class="ghost" data-v8explain="flip">Flip risk</button>
+<button class="ghost" data-v8explain="sync">Sync</button> <button class="ghost" data-v8explain="ask">Ask / max</button>
+<button class="ghost" data-v8explain="ceiling">Ceiling</button></p>
+<div class="status" id="v8ExplainOut"></div></div></article>
+
+<article class="card imp v8panel" style="margin-top:12px"><h2>WINDOW NOTES · FAVORITES · BOOKMARKS</h2>
+<p>Annotate this window (saved on device by ticker), star favorite windows, bookmark lessons. Bookmark sync is export/import code — no server, honestly labeled.</p>
+<div class="tools"><label class="label">Note for current window<textarea id="v8Note" placeholder="What did you see? Price, flip, discipline…"></textarea></label>
+<div class="row"><button class="act" id="v8NoteSave">Save note</button><button class="ghost" id="v8FavBtn">★ Favorite this window</button></div>
+<div class="status" id="v8NoteStatus"></div><div class="note" id="v8FavList"></div>
+<label class="label">Lesson bookmark<select id="v8BookmarkSel"></select></label>
+<div class="row"><button class="ghost" id="v8BookmarkAdd">Bookmark lesson</button><button class="ghost" id="v8BookmarkExport">Export bookmarks</button>
+<button class="ghost" id="v8BookmarkImport">Import bookmarks</button></div>
+<textarea id="v8BookmarkCode" placeholder="Bookmark export/import JSON"></textarea>
+<div class="note" id="v8BookmarkList"></div></div></article>
+
+<article class="card imp v8panel" style="margin-top:12px"><h2>LEARN PATHS · QUIZZES · WORKBOOK</h2>
+<div class="tools"><label class="label">Learning path by goal<select id="v8Goal">
+<option value="discipline">Discipline first</option><option value="charts">Read the chart</option>
+<option value="evidence">Evidence &amp; calibration</option><option value="risk">Risk &amp; bankroll</option></select></label>
+<div class="note" id="v8PathOut"></div>
+<p class="note"><b>Risk profile quiz</b> — paper only, sizes nothing automatically.</p>
+<label class="label">A losing streak makes you…<select id="v8Risk1"><option value="0">Stop and review</option><option value="1">Keep same size</option><option value="2">Size up to win it back</option></select></label>
+<label class="label">Ask above max price, strong call…<select id="v8Risk2"><option value="0">NO TRADE, call stands</option><option value="1">Small paper trade anyway</option><option value="2">Chase it</option></select></label>
+<label class="label">55% lean is…<select id="v8Risk3"><option value="0">Near coin flip, price decides</option><option value="1">A lock</option><option value="2">Guaranteed</option></select></label>
+<button class="act" id="v8RiskBtn">Score risk profile</button><div class="status" id="v8RiskOut"></div>
+<p class="note"><b>Onboarding skill check</b></p>
+<label class="label">Settlement is…<select id="v8Skill1"><option value="0">Final-60s BRTI average vs exact target, tie UP</option><option value="1">Coinbase spot at close</option><option value="2">Highest price in window</option></select></label>
+<label class="label">NO TRADE means…<select id="v8Skill2"><option value="0">Price/gates refuse; direction call stands</option><option value="1">No prediction</option><option value="2">Titan is broken</option></select></label>
+<label class="label">Beating 50/50 proves edge?<select id="v8Skill3"><option value="0">No — must beat market Brier same windows</option><option value="1">Yes</option><option value="2">Only on Tuesdays</option></select></label>
+<button class="act" id="v8SkillBtn">Score skill check</button><div class="status" id="v8SkillOut"></div>
+<div class="row"><button class="ghost" id="v8CreatorBtn">Copy creator lesson kit</button>
+<button class="ghost" id="v8WorkbookBtn">Print paper workbook</button></div>
+<div class="status" id="v8LearnStatus"></div></div></article>
+
+<article class="card imp v8panel" style="margin-top:12px"><h2>PRODUCT SURFACES · v8</h2>
+<p>Invite, watchlist, trophies, quarterly report, coach queue, feature board — all computed/stored on this device. No league, leaderboard, checkout, or delivery is claimed.</p>
+<div class="tools"><div class="row"><button class="act" id="v8InviteBtn">Copy invite link</button>
+<button class="ghost" id="v8WrappedBtn">Copy Titan Wrapped</button></div>
+<div class="status" id="v8ProductStatus"></div>
+<p class="note"><b>Strategy watchlist</b> — shadow feed families you watch (weight 0):</p>
+<div class="v8grid" id="v8WatchGrid"></div><div class="note" id="v8WatchOut"></div>
+<p class="note" id="v8TrophyOut"></p><p class="note" id="v8QuarterOut"></p>
+<p class="note" id="v8CoachOut"></p><p class="note" id="v8EmptyOut"></p>
+<div class="row"><button class="ghost" id="v8CoachFlag">Flag window for coach review</button></div>
+<label class="label">Feature request (device-local board)<input type="text" id="v8FeatureInput" placeholder="What should Titan learn next?"></label>
+<div class="row"><button class="ghost" id="v8FeatureAdd">Add request</button></div>
+<div class="note" id="v8FeatureList"></div>
+<p class="note"><b>Early feature voting</b> (device-local counts):</p><div class="v8grid" id="v8VoteGrid"></div>
+<label class="label">Scheduled record export reminder (in-app only, no background push)<select id="v8ExportEvery">
+<option value="0">Off</option><option value="24">Daily</option><option value="168">Weekly</option></select></label>
+<div class="row"><button class="ghost" id="v8ExportNow">Export record now</button></div>
+<div class="status" id="v8ExportStatus"></div></div></article>
+
+<article class="card imp v8panel" style="margin-top:12px"><h2>BRAIN BIRTH / GRAVEYARD · ECHO · ALCHEMY · COMPASS</h2>
+<p class="note" id="v8BrainOut">Computing from live state, candles, record and feed health…</p></article>
+<div id="v8AlertBar" role="status"></div>
+<div id="v8Gesture"><div class="card" style="padding:20px;max-width:420px"><h2>GESTURES</h2>
+<p class="note">Pull down at top: Titan orb refresh (no words). Swipe left/right (when enabled): switch tabs.
+Tap/drag chart: synced crosshair. Keys 1–5: tabs. Nothing here places trades — paper only.</p>
+<button class="act" id="v8GestureClose">Got it</button></div></div>
+</section>
 </main></div>
 <nav><div class="inner" id="menu">
 <button data-tab="core" class="on">Core</button><button data-tab="radar">Radar · Top 50</button><button data-tab="brain">Brain · 1000</button><button data-tab="record">Record</button><button data-tab="learn">Learn</button>
@@ -552,7 +652,7 @@ function renderImprovements(){
  '<article class="card imp"><h2>CONFIDENCE CEILING</h2>'+
  '<div class="big">'+(x?x.ceiling.toFixed(1)+"%":"—")+'</div>'+
  '<p>'+(x?"Raw "+x.rawLeader.toFixed(1)+"% → shown "+x.leader.toFixed(1)+"% · "+escImp(x.ceilingReason)+" · disagreement "+x.disagreement.toFixed(1)+" pts. Side never flips from the ceiling.":"Waiting for live window.")+'</p></article>'}
-function renderPlus(){
+function renderPlus(){if(typeof renderV8==="function")try{renderV8()}catch(e){}
  const free=$("tierFree"),pro=$("tierPro");
  if(free&&pro){free.classList.toggle("on",S.tierPreview==="Free");pro.classList.toggle("on",S.tierPreview==="Pro");
   $("tierStatus").textContent=S.tierPreview+" preview selected · UI only, no checkout, record never paywalled."}
@@ -1399,7 +1499,8 @@ const SH_JOBS=[
  ["etf","ETF flows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
  ["exchangeFlow","Exchange in/outflows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
  ["sopr","SOPR","slow",0.5,900,900,shUnavailable("keyed on-chain metric")],
- ["trends","Google Trends / borrow rates","slow",0.3,900,900,shUnavailable("no no-key browser feed")]];
+ ["trends","Google Trends / borrow rates","slow",0.3,900,900,shUnavailable("no no-key browser feed")],
+ ["cohort","On-chain cohort / cost-basis","slow",0.4,900,900,shUnavailable("keyed cohort data, no free feed")]];
 function pollShadow(force){
  const tiers=force?["fast","med","slow"]:["fast","med","slow"];
  for(const tier of tiers){
@@ -1441,8 +1542,10 @@ function shFactorOverride(rank){
   40:()=>{const e=shLive("kalshiDepth")||shLive("brtiBooks");
    return e?[e.detail,e.lean]:null},
   41:()=>{const e=shLive("tape");return e?[e.detail,e.lean]:null},
-  42:()=>{const e=shLive("brtiBooks");return e?
-   ["venue race "+Object.keys(e.value.books).length+"/7 live · dispersion "+e.value.dispersion.toFixed(1)+"bps",e.lean]:null},
+  42:()=>{const e=shLive("brtiBooks");if(e)return["venue race "+Object.keys(e.value.books).length+"/7 live · dispersion "+e.value.dispersion.toFixed(1)+"bps",e.lean];
+   const v=Object.entries(S.venues).filter(([,px])=>isFinite(px));
+   return v.length>=2?["venue race core "+v.map(a=>a[0]+" "+money0(a[1])).join(" · ")+" · spread $"+
+    Math.round(Math.max(...v.map(a=>a[1]))-Math.min(...v.map(a=>a[1])))+" · full BRTI books awaiting",20]:null},
   43:()=>{const e=shLive("polymarket");return e?["Polymarket "+e.detail,e.lean]:null},
   44:()=>{const e=shLive("okxPerp")||shLive("bybitPerp");
    if(e&&e.value.basis!=null)return["perp basis "+(e.value.basis>=0?"+":"")+e.value.basis.toFixed(3)+"% · "+e.src,
@@ -1558,7 +1661,7 @@ function derivedFamilies(){
    edge.delta==null?0:clamp(edge.delta*600,-80,80),edge.n?"live":"shadow"],
   ceiling:["ceiling "+x.ceiling.toFixed(1)+"% · raw "+x.rawLeader.toFixed(1)+"% → "+x.leader.toFixed(1)+"% · "+x.ceilingReason,clamp(x.ceiling-70,-60,60)],
   uncertainty:["uncertainty: flip "+x.flipRisk.toFixed(1)+"% · sync "+x.sync+"% · disagreement "+x.disagreement.toFixed(1)+" pts · ceiling "+x.ceiling.toFixed(1)+"%",-dir*(100-x.sync)/2],
-  evidence:["evidence ledger: "+rec.rows.length+" recorded · "+rows.length+" graded · "+rec.pending+" pending · titan-v7 · no backfill",rows.length?40:10],
+  evidence:["evidence ledger: "+rec.rows.length+" recorded · "+rows.length+" graded · "+rec.pending+" pending · titan-v8 · no backfill",rows.length?40:10],
   record:["record "+rec.wins+"–"+rec.losses+" · paper "+rec.pw+"–"+rec.pl+" · $5 "+signedMoney(rec.pnl)+" · pending "+rec.pending,dir*30],
   riskBook:["paper book "+signedMoney(rec.pnl)+" · drawdown $"+drawdown.toFixed(2)+" · streak "+streak+streakSide+" · max loss run "+maxLossRun+" · NO TRADE "+noTrades+"/"+rows.length,
    clamp(rec.pnl*4-drawdown*6,-70,70),rows.length?"live":"shadow"],
@@ -1587,9 +1690,9 @@ function derivedFamilies(){
   feedHealth:["feed age "+feedAge+"s · shadow feeds "+shadowLive+"/"+shadowTotal+" live · coverage "+shadowCov.toFixed(0)+"% · exact floor_strike "+money0(x.target),feedAge<=10?70:-70],
   alert:["alert state: "+alertState+" · flip "+x.flipRisk.toFixed(1)+"% · edge "+x.edge.toFixed(1)+"¢ · spread "+x.spread.toFixed(1)+"¢",x.paper?50:-30],
   guard:["guards: ceiling "+x.ceiling.toFixed(1)+"% · spread "+x.spread.toFixed(1)+"¢ · feed "+feedAge+"s · gates "+x.gates.filter(g=>g.pass).length+"/3 · "+(x.paper?"PAPER TRADE":"NO TRADE sit-out"),x.paper?40:-40],
-  ui:["live surface in Titan UI · "+x.call+" "+x.leader.toFixed(1)+"% · flip "+x.flipRisk.toFixed(1)+"% · record "+rec.wins+"–"+rec.losses,0],
-  learn:["covered in Learn / Record panels · current "+x.call+" "+x.leader.toFixed(1)+"% · paper only, no guaranteed calls",0],
-  product:["live surface: public record "+rec.wins+"–"+rec.losses+" · export evidence · offline shell titan-v7 · tiers preview UI",0],
+  ui:["live surface in Titan UI (v8 accessibility/layout/command/notes) · "+x.call+" "+x.leader.toFixed(1)+"% · flip "+x.flipRisk.toFixed(1)+"% · record "+rec.wins+"–"+rec.losses,0],
+  learn:["covered in Learn paths/quizzes/workbook + Record panels · current "+x.call+" "+x.leader.toFixed(1)+"% · paper only, no guaranteed calls",0],
+  product:["live surface: public record "+rec.wins+"–"+rec.losses+" · invite/watchlist/trophy/quarterly/coach/feature board (device-local) · export evidence · offline shell titan-v8 · tiers preview UI",0],
   baseline:["shadow baseline vs Titan "+x.call+" "+x.leader.toFixed(1)+"% · graded n="+rows.length+" · never moves call",0],
   baseRate:[rows.length>=5?"base rate UP "+upBase.toFixed(1)+"% (n="+rows.length+") · "+x.call+" calls won "+(condWin==null?"—":condWin.toFixed(1)+"%")+" (n="+condSide.length+")":"base rate collecting n="+rows.length+"/5 graded",
    rows.length>=5&&upBase!=null?(upBase-50)*1.2:0,rows.length>=5?"live":"shadow"],
@@ -1616,11 +1719,49 @@ function derivedFamilies(){
   alertMath:["ADX "+adx.toFixed(0)+" · stochastic "+stoch.toFixed(0)+"% · shadow lean "+(shadowLeanNow==null?"unavailable":(shadowLeanNow>=50?"UP ":"DOWN ")+Math.max(shadowLeanNow,100-shadowLeanNow).toFixed(1)+"%")+
     " vs Titan "+x.call+" "+x.leader.toFixed(1)+"% · feeds "+shadowLive+"/"+shadowTotal+" live · "+x.minsLeft.toFixed(1)+" min left · session "+sessionName,
     dir*clamp(adx-20,-40,60)],
+  bookDepth:(()=>{const bs=parseFloat(S.mkt&&S.mkt.yes_bid_size_fp)||0,as=parseFloat(S.mkt&&S.mkt.yes_ask_size_fp)||0;
+   return (bs||as)?["Kalshi resting size bid "+Math.round(bs).toLocaleString()+" / ask "+Math.round(as).toLocaleString()+
+    " · imbalance "+((bs+as)?Math.round((bs-as)/(bs+as)*100):0)+"% (core market payload; full book in Node Map)",
+    (bs+as)?clamp((bs-as)/(bs+as)*80,-80,80):0]:["book depth collecting — no resting size in market payload",0,"shadow"]})(),
+  venueSpread:venueVals.length>=2?["core venues "+venueVals.map(v=>v[0]+" "+money0(v[1])).join(" · ")+
+   " · spread $"+Math.round(venueDisp)+" · Coinbase premium "+(S.venues.Coinbase&&venueVals.length?
+   "$"+Math.round(S.venues.Coinbase-venueVals.reduce((a,v)=>a+v[1],0)/venueVals.length):"—")+
+   " (BRTI books in Node Map; spot approx, not settlement)",clamp(30-venueDisp,-60,60)]:
+   ["venue spread collecting venues ("+venueVals.length+"/2)",0,"shadow"],
+  graveyard:["birth: v8 Learn/Product/UI surfaces + book/venue proxies live · graveyard (unavailable, weight 0, never invented): ETF flows, exchange netflows, SOPR/holder, LMAX, Google Trends/borrow, cohort/cost-basis, astrology/tarot/voice/widget · shadow feeds "+shadowLive+"/"+shadowTotal+" live",0],
+  wrapped:["Titan Wrapped: record "+rec.wins+"–"+rec.losses+" · paper "+rec.pw+"–"+rec.pl+" · $5 book "+signedMoney(rec.pnl)+
+   " · best streak "+bestStreak+" · graded n="+rows.length+" · Brier "+(rec.brier==null?"—":rec.brier.toFixed(3))+
+   " vs market "+(rec.mbrier==null?"—":rec.mbrier.toFixed(3))+" · paper only",0],
+  echo:["echo chamber: sync "+x.sync+"% · Titan "+x.call+" "+x.leader.toFixed(1)+"% · market UP "+x.marketProbUp.toFixed(1)+
+   "% · independent UP "+x.independent.toFixed(1)+"% · shadow lean "+(shadowLeanNow==null?"unavailable":(shadowLeanNow>=50?"UP ":"DOWN ")+
+   Math.max(shadowLeanNow,100-shadowLeanNow).toFixed(1)+"%")+" · agreement is not evidence",dir*x.sync*.5],
+  alchemy:["signal alchemy: independent UP "+x.independent.toFixed(1)+"% ×0.7 + market UP "+x.marketProbUp.toFixed(1)+
+   "% ×0.3 → raw UP "+x.rawProbUp.toFixed(1)+"% · nudges mom $"+Math.round(x.mom)+", buyers "+x.buyers.toFixed(1)+
+   "%, VWAP gap "+(x.vw?"$"+Math.round(x.spot-x.vw):"—")+" · ceiling "+x.ceiling.toFixed(1)+"% caps loudness, side never flips",(x.independent-50)*1.2],
+  compass:["calibration compass: raw UP "+x.rawProbUp.toFixed(1)+"% · calibrated shadow UP "+
+   (cal.probUp==null?"—":cal.probUp.toFixed(1)+"%")+" (T="+cal.T.toFixed(2)+", n="+cal.n+", "+cal.status+
+   ") · market UP "+x.marketProbUp.toFixed(1)+"% · bearing only, weight 0",0],
+  trophy:["paper trophy case: graded "+rows.length+" · best streak "+bestStreak+" · book "+signedMoney(rec.pnl)+
+   " · NO TRADE discipline "+noTrades+"/"+rows.length+" · badges earned in Learn → Product surfaces",0],
+  quarterly:(()=>{const now=new Date(),q=Math.floor(now.getMonth()/3),qr=rows.filter(r=>{const d=new Date(r.at);
+    return d.getFullYear()===now.getFullYear()&&Math.floor(d.getMonth()/3)===q});
+   const qw=qr.filter(r=>r.result===r.call).length;
+   return["quarterly skill report Q"+(q+1)+" "+now.getFullYear()+": graded "+qr.length+" · "+qw+"–"+(qr.length-qw)+
+    " · Brier "+(qr.length?brierOf(qr,r=>r.probUp).toFixed(3):"—")+" vs market "+
+    (qr.length?brierOf(qr,r=>r.marketProbUp||50).toFixed(3):"—")+" · collecting is honest under 20",0]})(),
   coreMath:["verdict: "+x.call+" "+x.leader.toFixed(1)+"% · sync "+x.sync+"% · flip "+x.flipRisk.toFixed(1)+"% · prob path "+bayesPath+
     " · ADX "+adx.toFixed(0)+" · stochastic "+stoch.toFixed(0)+"% · session "+sessionName+" · feeds "+shadowLive+"/"+shadowTotal,
     dir*x.sync*.6]};
  S._derivedCache={key,families:F};return F}
 const DERIVED_KEYWORDS=[
+ [/calibration compass/, "compass"],
+ [/feature graveyard/, "graveyard"],
+ [/titan wrapped/, "wrapped"],
+ [/echo chamber/, "echo"],
+ [/signal alchemy/, "alchemy"],
+ [/kalshi book depth|book depth imbalance|order book imbalance/, "bookDepth"],
+ [/brti constituent spread|coinbase premium|brti divergence/, "venueSpread"],
+ [/trailing equity|equity floor/, "riskBook"],
  [/base rate|conditional prior|myth testing|superstition/, "baseRate"],
  [/bayesian|intra-window updater/, "bayesian"],
  [/market residual|residual model/, "residual"],
@@ -1636,9 +1777,9 @@ const DERIVED_KEYWORDS=[
  [/probability river|conflict court|node storm|silent node|truth filter|crowd trap|contrarian spark|verdict one-line|compass|beacon|calm before|front line|shockwave|overdrive|blackout|core temp|pressure dome|fault line|aftershock|tide chart/, "coreMath"],
  [/feature ablation|pre-mortem|explanation generator|purged cross|book resilience/, "sync"],
  [/exit rule lab/, "price"],
- [/time-decay|decay weighter/, "timing"],
+ [/time[- ]decay|decay weighter/, "timing"],
  [/adx|stochastic|obv/, "alertMath"],
- [/calibration|temperature scaling|reliability|bucket|ece|confidence autopsy/, "calibration"],
+ [/calibration|temperature scaling|reliability|probability bucket|bucket auditor|confidence bucket|\bece\b|confidence autopsy/, "calibration"],
  [/analog|ghost|nearest window/, "analog"],
  [/edge proof|brier|log loss|market-implied edge|champion|challenger|shadow league|model league|arena|promotion gate|node rank|titan twin/, "edge"],
  [/ceiling|confidence haircut|extreme favorite|overconfidence|extrapolation/, "ceiling"],
@@ -1670,11 +1811,15 @@ const DERIVED_KEYWORDS=[
  [/feed|freshness|stale|latency|clock|schema|validator|null-rate|duplicate|outage|reconnect|websocket|rest-vs|sanity|rollover|tradability|input range|label delay|settlement revision|archive|raw tick|sequence gap|trust decay|heartbeat/, "feedHealth"],
  [/alert|warning|ping|notice|digest|milestone|threshold|proximity|crossing|comet/, "alert"],
  [/guard|brake|veto|shield|cap|limit|floor|throttle|pause|lockout|interlock|blocker|quarantine|cooldown|reserve/, "guard"]];
-const UI_LIVE=/streak tracker|rolling accuracy|rsi mini|ema stack|vwap distance|support resistance lines|minute-by-minute journal|missed window flags|drawdown badge|reason chips|entry price simulator|position size calculator|risk-per-trade|daily loss limit|session summary|volatility regime tag|macro event timer|funding rate chip|open interest delta|liquidation cluster|whale print feed|order book imbalance|slippage estimator|payout table|probability history|target touch counter|range position slider|candle close projection|time-of-day heatmap|day-of-week grid|correlation ticker|probability ladder|price-to-beat|countdown|ask vs max|edge gauge|flip risk|buyer-seller|candle tape|volatility band|break-even|fee impact|record scoreboard|calibration curve|market-implied|spread warning|liquidity depth|momentum arrows|target crosshair|call history|data freshness|paper bankroll|trade\/no-trade|uncertainty range|scenario cards|window progress|reduced-motion|local session|searchable window|data gap|screen-reader|minimal decision|thumb-friendly|landscape command|final-minute|animated|what changed|decision receipt|compare two windows/;
+const UI_LIVE=/streak tracker|rolling accuracy|rsi mini|ema stack|vwap distance|support resistance lines|minute-by-minute journal|missed window flags|drawdown badge|reason chips|entry price simulator|position size calculator|risk-per-trade|daily loss limit|session summary|volatility regime tag|macro event timer|funding rate chip|open interest delta|liquidation cluster|whale print feed|order book imbalance|slippage estimator|payout table|probability history|target touch counter|range position slider|candle close projection|time-of-day heatmap|day-of-week grid|correlation ticker|probability ladder|price-to-beat|countdown|ask vs max|edge gauge|flip risk|buyer-seller|candle tape|volatility band|break-even|fee impact|record scoreboard|calibration curve|market-implied|spread warning|liquidity depth|momentum arrows|target crosshair|call history|data freshness|paper bankroll|trade\/no-trade|uncertainty range|scenario cards|window progress|reduced-motion|local session|searchable window|data gap|screen-reader|minimal decision|thumb-friendly|landscape command|final-minute|animated|what changed|decision receipt|compare two windows|large-text layout|one-hand thumb|compact landscape|print-friendly|high-contrast|haptic alert|swipe window|panel pinning|privacy blur|command palette|colorblind-safe|layout presets|annotate this window|keyboard shortcut|density toggle|synced crosshair|favorite windows|tap-a-number|lesson bookmark|silent visual alarm|gesture tutorial|per-panel font|professional mode|empty-state coach/;
 const LEARN_LIVE=/rsi in 15|ema trend|volatility without|bankroll protection|position sizing simulator|candle anatomy|support resistance in|momentum vs mean|chop detection|trend exhaustion signals|reversal warning literacy|confirmation checkpoint|journaling your|loss review|streak psychology|overconfidence bias|statistical significance plain|real money readiness|scam bot|order book depth primer|aggressive flow|news shock playbook|economic calendar risk|weekend liquidity|time-of-day pattern|model version history|glossary|risk-reward|paper challenge levels|trading psychology|price chase|outcome bias|variance simulator|drawdown recovery|gambler's fallacy|hindsight bias|limit-order patience|bankroll monte carlo|anchoring bias|partial-fill scenarios|regression-to-the-mean|confirmation bias|hot-hand|correlation illusion|survivorship bias|ruin path|timeframe mismatch|liquidity illusion|slippage scenario|break-even streak|stake-size|market maker role|randomness runs|chart storytelling|one-minute myth|fifteen-minute|up down contract|probability vs price|reading the ask|max price|no trade discipline|flip risk|buyers vs sellers|calibration explained|brier score|fees eat edge|expected value workshop|coin flip confidence|market-implied|settlement rules|brti approximation|target price|sample size|paper trading safety|guaranteed call|reading a calibration|edge vs accuracy|spread and liquidity|calibration lesson|expected value playground|fee impact simulator|coin flip baseline|guided first window|prediction-or-trade|settlement edge cases/;
-const PRODUCT_LIVE=/glossary tooltips|beginner paper challenge|risk basics quiz|backtest sandbox|records export pack|paper portfolio export|achievement badges|personal risk mandate|mistake pattern coach|bug report snapshot|learn-while-you-watch|strategy journal templates|bankroll planner|public record page|exportable ledger|weekly evidence|monthly transparency|offline record|shareable record|premium preview|daily paper digest|trust and limits|changelog digest/;
+const PRODUCT_LIVE=/glossary tooltips|beginner paper challenge|risk basics quiz|backtest sandbox|records export pack|paper portfolio export|achievement badges|personal risk mandate|mistake pattern coach|bug report snapshot|learn-while-you-watch|strategy journal templates|bankroll planner|public record page|exportable ledger|weekly evidence|monthly transparency|offline record|shareable record|premium preview|daily paper digest|trust and limits|changelog digest|risk profile quiz|onboarding skill check|learning path by goal|creator lesson kit|printable paper workbook|quarterly skill report|paper trophy case|strategy watchlist|invite link|coach review queue|empty-state coach|feature request board|early feature voting|scheduled record exports/;
 function derivedFactor(idea){
  const name=idea.n.toLowerCase(),F=derivedFamilies();
+ if(/feature graveyard|titan wrapped|echo chamber|signal alchemy|calibration compass/.test(name)){
+  const k=name.includes("graveyard")?"graveyard":name.includes("wrapped")?"wrapped":
+   name.includes("echo")?"echo":name.includes("alchemy")?"alchemy":"compass";
+  const f=F[k];return f?{status:"live",value:f[0],lean:f[1],weight:0}:null}
  if(idea.c==="Fun"||idea.c==="Community")return null;
  if(/astrology|lucky number|tarot|dice roll|fortune|meme|rooster|fanfare|confetti|pixel art|crystal ball|voice core|whisper|home\/lock widget|icon n|bot switcher|titan os|coach mode|orbit rings|constellation|brainwave|eclipse|supernova|void call|star map|solar wind|pressure dome|fault line|aftershock|tide chart|compass|beacon|blackout|overdrive|path prison|shockwave|prime badge/.test(name))return null;
  if(idea.c==="Core"&&/promo nodes|share core|learn titan|academy|themes|slogan|free delay|pro command/.test(name)){
@@ -1683,6 +1828,9 @@ function derivedFactor(idea){
   const f=F.ui;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  if(idea.c==="Learn"){if(!LEARN_LIVE.test(name))return null;
   const f=F.learn;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
+ if(idea.c==="Product"&&/paper trophy case|quarterly skill report/.test(name)){
+  const f=F[name.includes("trophy")?"trophy":"quarterly"];
+  return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  if(idea.c==="Product"){if(!PRODUCT_LIVE.test(name))return null;
   const f=F.product;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  if(idea.c==="Experimental"&&/always|fomo|patient|martingale|tiny stake|flip-or-hold|second guess|what would you pay|beat the ask|mystery window|window draft|signal draft/.test(name)){
@@ -1693,6 +1841,7 @@ function derivedFactor(idea){
   return{status:"live",value:f[0],lean:f[1],weight:Math.min(.5,25/Math.max(idea.r,25))}}
  return null}
 const SH_KEYWORDS=[
+ [/cohort|cost-basis/,"cohort"],
  [/hyperliquid/,"hyperliquid"],
  [/binance/,"binanceSpot"],
  [/multi-venue|venue tape/,"venueTape"],
@@ -1721,7 +1870,7 @@ const SH_KEYWORDS=[
  [/sopr|holder supply/,"sopr"],
  [/mining|hashrate|hashprice|difficulty|miner/,"mining"],
  [/stablecoin|peg deviation/,"stablecoin"],
- [/etf/,"etf"],
+ [/\betf\b/,"etf"],
  [/exchange (in|out)flow|netflow|exchange flow/,"exchangeFlow"],
  [/lmax/,"lmax"],
  [/google trends|borrow rate/,"trends"],
@@ -1731,7 +1880,7 @@ const SH_KEYWORDS=[
  [/bybit/,"bybitPerp"],
  [/okx|perp/,"okxPerp"],
  [/data feed|node map|feed health|feed/,"brtiBooks"]];
-const EXTERNAL_FEED=/hyperliquid|binance|large print|trade size|depth slope|time-and-sales|one-second|order queue|cancel-to-trade|headline velocity|crowd contrarian|dealer hedging|halving|lightning|block height|polymarket|liquidation|funding|open interest|long.short|long\/short|gamma|max pain|skew|dvol|options|put.call|dxy|dollar index|yield|treasury|nasdaq|s&p|equit|gold|oil|macro|calendar|cpi|fomc|dominance|ethereum|\beth\b|fear|greed|social|reddit|trending|headline|news|mempool|active address|mvrv|sopr|mining|hashrate|hashprice|miner|stablecoin|etf|exchange (in|out)flow|netflow|exchange flow|lmax|google trends|borrow|bybit|okx|perp|basis|cme|cot|term structure|peg deviation|holder supply|kalshi.*(book|depth|trade|tape)|book depth|constituent|brti|cvd|footprint|whale|sweep|tape/;
+const EXTERNAL_FEED=/hyperliquid|binance|large print|trade size|depth slope|time-and-sales|one-second|order queue|cancel-to-trade|headline velocity|crowd contrarian|dealer hedging|halving|lightning|block height|polymarket|liquidation|funding|open interest|long.short|long\/short|gamma|max pain|skew|dvol|options|put.call|dxy|dollar index|yield|treasury|nasdaq|s&p|gold|oil|macro|calendar|cpi|fomc|dominance|ethereum|\beth\b|fear|greed|social|reddit|trending|headline|news|mempool|active address|mvrv|sopr|mining|hashrate|hashprice|miner|stablecoin|\betf\b|cohort|cost-basis|exchange (in|out)flow|netflow|exchange flow|lmax|google trends|borrow|bybit|okx|perp|basis|cme|cot|term structure|peg deviation|holder supply|kalshi.*(book|depth|trade|tape)|book depth|constituent|brti|cvd|footprint|whale|sweep|tape/;
 function shBrainFactor(idea){
  const name=idea.n.toLowerCase();
  if(["UI","Fun","Community","Learn","Product"].includes(idea.c))return derivedFactor(idea);
@@ -1742,8 +1891,206 @@ function shBrainFactor(idea){
   const e=shEntry(key);if(!e)return null;
   if(e.status==="live")return{status:"live",value:e.label+": "+e.detail,lean:e.lean,
    weight:Math.min(0.5,25/Math.max(idea.r,25))};
+  /* v8 proxy fallback: only factors computable from core data already
+     fetched (market payload sizes, Coinbase/Kraken venues, candle regime).
+     Labeled as proxy in the value; everything else stays shadow weight 0. */
+  if(/regime aura|kalshi book depth|book depth imbalance|order book imbalance|brti constituent spread|coinbase premium|brti divergence/.test(name)){
+   const d=derivedFactor(idea);if(d&&d.status==="live")return d}
   return{status:"shadow",value:"shadow — "+e.label+" "+e.status+" · weight 0",lean:null,weight:0}}
  return null}
+
+
+/* ===== v8 surfaces wiring: device-local only, paper only, weight 0.
+   Nothing here moves Titan %, PAPER/NO TRADE, forecast, or the record. */
+const v8Load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}};
+const v8Save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let v8Prefs=v8Load("titanV8Prefs",{});
+function v8ApplyPrefs(){
+ const map={large:"v8-large",thumb:"v8-thumb",landscape:"v8-landscape",contrast:"v8-contrast",
+  colorblind:"v8-colorblind",compact:"v8-compact",privacy:"v8-privacy",pro:"v8-pro",alarm:"v8-alarm"};
+ for(const k in map)document.body.classList.toggle(map[k],!!v8Prefs[k]);
+ try{document.documentElement.style.setProperty("--v8fs",(v8Prefs.font||14)+"px")}catch(e){}
+ document.querySelectorAll("[data-v8]").forEach(b=>{
+  const k=b.dataset.v8;b.textContent=b.textContent.replace(/ ✓$/,"")+(v8Prefs[k]?" ✓":"")});
+ const panel=$("v8Surfaces"),learn=$("tab-learn");
+ if(panel&&learn){if(v8Prefs.pin&&learn.firstChild!==panel)learn.insertBefore(panel,learn.firstChild);
+  if(!v8Prefs.pin&&panel._homeNext&&panel.nextElementSibling!==panel._homeNext)
+   learn.insertBefore(panel,panel._homeNext)}
+ const on=Object.keys(v8Prefs).filter(k=>v8Prefs[k]&&k!=="font");
+ const st=$("v8SurfaceStatus");if(st)st.textContent=on.length?"On: "+on.join(", ")+" · device-local":"All v8 modes off — tap to enable. Device-local only."}
+function v8Download(name,obj){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:"application/json"}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function renderV8(){
+ const x=S.state,rec=recordStats(),rows=gradedRows();
+ v8ApplyPrefs();
+ /* silent alarm border + time-decay reminder + haptic (once per threshold) */
+ const hot=!!(x&&x.flipRisk>=40);
+ document.body.classList.toggle("alarm-on",hot);
+ const bar=$("v8AlertBar");
+ if(bar&&x){const mins=x.minsLeft;
+  const msg=hot?"⚠ Flip risk "+x.flipRisk.toFixed(1)+"% — leader can still lose. Paper only.":
+   mins<=2?"⏳ "+mins.toFixed(1)+" min left — final-60s BRTI average decides. NO TRADE ≠ no call.":
+   mins<=5?"Minute "+Math.max(1,Math.floor(x.minuteIn)+1)+" · "+x.call+" "+x.leader.toFixed(1)+"% · flip "+x.flipRisk.toFixed(1)+"% · "+(x.paper?"PAPER TRADE":"NO TRADE"):"";
+  bar.textContent=msg;bar.className=msg?"on":"";
+  const key=x.ticker+":"+(hot?"flip":mins<=2?"2":mins<=5?"5":"");
+  if(msg&&v8Prefs.haptic&&navigator.vibrate&&S._v8Haptic!==key){S._v8Haptic=key;try{navigator.vibrate(hot?[80,40,80]:60)}catch(e){}}}
+ /* notes/favorites/bookmarks lists (never clobber typing) */
+ const noteEl=$("v8Note");
+ if(noteEl&&x&&document.activeElement!==noteEl&&S._v8NoteTicker!==x.ticker){
+  S._v8NoteTicker=x.ticker;noteEl.value=(v8Load("titanV8Notes",{}))[x.ticker]||""}
+ const favs=v8Load("titanV8Favs",[]);
+ const fl=$("v8FavList");if(fl)fl.textContent=favs.length?"Favorites: "+favs.slice(-6).map(f=>f.ticker+" "+f.call+" "+f.leader+"%").join(" · "):"No favorite windows yet.";
+ const bms=v8Load("titanV8Bookmarks",[]);
+ const bl=$("v8BookmarkList");if(bl)bl.textContent=bms.length?"Bookmarks: "+bms.join(" · "):"No lesson bookmarks yet.";
+ /* watchlist status */
+ const watch=v8Load("titanV8Watch",["kalshiDepth","brtiBooks","tape","okxPerp"]);
+ document.querySelectorAll("[data-v8watch]").forEach(b=>{
+  const k=b.dataset.v8watch,e=typeof shEntry==="function"?shEntry(k):null;
+  b.textContent=k+(watch.includes(k)?" ★":"")+" · "+(e?e.status:"collecting")});
+ const wo=$("v8WatchOut");
+ if(wo)wo.textContent="Watching "+watch.length+" shadow families · weight 0 · status above updates live.";
+ /* trophy / quarterly / coach / empty-state / brain panels from real record */
+ const F=typeof derivedFamilies==="function"?derivedFamilies():{};
+ const set=(id,txt)=>{const el=$(id);if(el&&txt)el.textContent=txt};
+ set("v8TrophyOut",F.trophy?F.trophy[0]:"");
+ set("v8QuarterOut",F.quarterly?F.quarterly[0]:"");
+ const losses=rows.filter(r=>r.result!==r.call).slice(-5);
+ const flagged=v8Load("titanV8Coach",[]);
+ set("v8CoachOut","Coach review queue: "+(losses.length?losses.map(r=>r.ticker+" "+r.call+" ✗").join(" · "):"no graded losses yet")+
+  (flagged.length?" · flagged: "+flagged.slice(-4).join(" · "):""));
+ set("v8EmptyOut",rows.length<5?"Empty-state coach: "+rows.length+"/5 graded — Analog Ghosts/calibration collecting honestly. Record windows, refuse bad prices, let evidence build.":
+  "Evidence coach: "+rows.length+" graded · next honest milestone "+(rows.length<20?"20 (shadow evidence)":rows.length<100?"100 (promotion review size, owner approval still required)":"owner review")+".");
+ set("v8BrainOut",[F.graveyard,F.echo,F.alchemy,F.compass].filter(Boolean).map(f=>f[0]).join("  |  "));
+ const feats=v8Load("titanV8Features",[]);
+ set("v8FeatureList",feats.length?"Requests: "+feats.slice(-8).join(" · "):"No feature requests on this device yet.");
+ const votes=v8Load("titanV8Votes",{});
+ document.querySelectorAll("[data-v8vote]").forEach(b=>{
+  b.textContent=b.dataset.v8vote+" ("+(votes[b.dataset.v8vote]||0)+")"});
+ /* scheduled export reminder: in-app check only */
+ const every=+$("v8ExportEvery")?.value||0,es=$("v8ExportStatus");
+ if(es){const due=v8Load("titanV8ExportDue",0);
+  es.textContent=!every?"Export reminder off.":due&&Date.now()>=due?"Record export due — tap Export record now. (In-app only; no background push.)":
+   "Next export reminder "+(due?new Date(due).toLocaleString():"not set")+" · in-app only."}}
+(function v8Init(){
+ const sel=$("v8BookmarkSel");
+ if(sel)sel.innerHTML=LEARN.map(l=>'<option>'+l[0].replace(/</g,"&lt;")+"</option>").join("");
+ const wg=$("v8WatchGrid");
+ if(wg)wg.innerHTML=["kalshiDepth","brtiBooks","tape","okxPerp","polymarket","deribit","macro","sentiment","hyperliquid","onchain"]
+  .map(k=>'<button class="ghost" data-v8watch="'+k+'">'+k+"</button>").join("");
+ const vg=$("v8VoteGrid");
+ if(vg)vg.innerHTML=["Server record feed","More Learn lessons","Watchlist alerts","Workbook PDF"]
+  .map(k=>'<button class="ghost" data-v8vote="'+k+'">'+k+" (0)</button>").join("");
+ document.querySelectorAll("[data-v8]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.v8;v8Prefs[k]=!v8Prefs[k];v8Save("titanV8Prefs",v8Prefs);renderV8()});
+ document.querySelectorAll("[data-v8preset]").forEach(b=>b.onclick=()=>{
+  const p=b.dataset.v8preset;
+  if(p==="decision"){v8Prefs={...v8Prefs,compact:true,pro:true};showTab("core")}
+  if(p==="study"){v8Prefs={...v8Prefs,large:true,compact:false};showTab("learn")}
+  if(p==="audit"){v8Prefs={...v8Prefs,privacy:false,compact:true};showTab("record")}
+  v8Save("titanV8Prefs",v8Prefs);renderV8()});
+ const explain={target:"Target = exact Kalshi floor_strike. No target = WAIT, never estimated. Settlement: final-60s BRTI average, tie UP.",
+  flip:"Flip risk = chance the leading side still loses before settlement. High flip + bad ask = NO TRADE.",
+  sync:"Sync = share of signal nodes agreeing with the call. Low sync caps confidence (ceiling).",
+  ask:"Ask vs fair vs max: pay above max and even a right call loses after fees. Edge gate needs ≥5¢ after fees.",
+  ceiling:"Confidence ceiling caps loudness for disagreement/stale/wide spread/early window. Side never flips from the ceiling."};
+ document.querySelectorAll("[data-v8explain]").forEach(b=>b.onclick=()=>{
+  const el=$("v8ExplainOut");if(el)el.textContent=explain[b.dataset.v8explain]||""});
+ const cmd=$("v8Cmd");
+ if(cmd)cmd.addEventListener("keydown",e=>{if(e.key!=="Enter")return;
+  const v=cmd.value.trim().toLowerCase();
+  if(["core","radar","brain","record","learn"].includes(v))showTab(v);
+  else if(v==="export")$("v8ExportNow")?.click();
+  else if(v==="print")window.print();
+  else if(v==="deep"){showTab("learn");runDeep()}
+  else{const el=$("v8ExplainOut");if(el)el.textContent="Unknown command — try core/radar/brain/record/learn/export/print/deep."}});
+ addEventListener("keydown",e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;
+  const tabs=["core","radar","brain","record","learn"],i=+e.key-1;
+  if(tabs[i])showTab(tabs[i])});
+ let swipeX=null;
+ addEventListener("touchstart",e=>{if(v8Prefs.swipe&&e.touches.length===1)swipeX=e.touches[0].clientX},{passive:true});
+ addEventListener("touchend",e=>{if(swipeX==null||!v8Prefs.swipe)return;
+  const dx=e.changedTouches[0].clientX-swipeX;swipeX=null;
+  if(Math.abs(dx)<70||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;
+  const tabs=["core","radar","brain","record","learn"],i=tabs.indexOf(S.tab);
+  showTab(tabs[(i+(dx<0?1:tabs.length-1))%tabs.length])},{passive:true});
+ /* synced crosshair on chart */
+ const chartBox=$("chartBox");
+ if(chartBox)chartBox.addEventListener("pointermove",e=>{
+  const svg=chartBox.querySelector("svg"),x=S.state,c=S.candles,out=$("crosshairOut");
+  if(!svg||!x||c.length<2||!out)return;
+  const r=svg.getBoundingClientRect(),frac=clamp((e.clientX-r.left)/Math.max(r.width,1),0,1);
+  const i=Math.round(frac*(c.length-1)),cd=c[i];
+  out.textContent="Crosshair "+fmtTime(cd.t||Date.now())+" · close "+money0(cd.c)+" · vs target "+
+   (cd.c>=x.target?"+$":"−$")+Math.abs(Math.round(cd.c-x.target))+" · vol "+cd.v.toFixed(1)+" · spot approx, not settlement";
+  try{svg.querySelectorAll(".v8xhair").forEach(n=>n.remove());
+   const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+   const px=(i/(c.length-1)*308).toFixed(1);
+   line.setAttribute("x1",px);line.setAttribute("x2",px);line.setAttribute("y1","0");line.setAttribute("y2","150");
+   line.setAttribute("stroke","#59d7ff");line.setAttribute("stroke-dasharray","3 3");line.setAttribute("class","v8xhair");
+   svg.appendChild(line)}catch(err){}});
+ const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
+ on("v8GestureBtn",()=>$("v8Gesture")?.classList.add("on"));
+ on("v8GestureClose",()=>$("v8Gesture")?.classList.remove("on"));
+ on("v8PrintBtn",()=>window.print());
+ on("v8WorkbookBtn",()=>{showTab("learn");setTimeout(()=>window.print(),150)});
+ on("v8FontUp",()=>{v8Prefs.font=clamp((v8Prefs.font||14)+1,12,20);v8Save("titanV8Prefs",v8Prefs);renderV8()});
+ on("v8FontDown",()=>{v8Prefs.font=clamp((v8Prefs.font||14)-1,12,20);v8Save("titanV8Prefs",v8Prefs);renderV8()});
+ on("v8NoteSave",()=>{const x=S.state;if(!x)return;
+  const notes=v8Load("titanV8Notes",{});notes[x.ticker]=$("v8Note").value;v8Save("titanV8Notes",notes);
+  $("v8NoteStatus").textContent="Note saved for "+x.ticker+" (device-local)."});
+ on("v8FavBtn",()=>{const x=S.state;if(!x)return;
+  const favs=v8Load("titanV8Favs",[]);
+  if(!favs.some(f=>f.ticker===x.ticker))favs.push({ticker:x.ticker,call:x.call,leader:+x.leader.toFixed(1),at:Date.now()});
+  v8Save("titanV8Favs",favs.slice(-50));renderV8()});
+ on("v8BookmarkAdd",()=>{const b=v8Load("titanV8Bookmarks",[]),v=$("v8BookmarkSel").value;
+  if(v&&!b.includes(v))b.push(v);v8Save("titanV8Bookmarks",b);renderV8()});
+ on("v8BookmarkExport",()=>{$("v8BookmarkCode").value=JSON.stringify(v8Load("titanV8Bookmarks",[]))});
+ on("v8BookmarkImport",()=>{try{const v=JSON.parse($("v8BookmarkCode").value);
+   if(Array.isArray(v))v8Save("titanV8Bookmarks",v.filter(s=>typeof s==="string").slice(0,100));renderV8()}
+  catch(e){$("v8NoteStatus").textContent="Import failed — paste exported bookmark JSON."}});
+ const paths={discipline:"1) PAPER vs NO TRADE  2) Flip risk & buyers/sellers  3) Paper only, always  4) Minute-5 format below",
+  charts:"1) How the call is made  2) Titan lessons (RSI/EMA/candle anatomy)  3) Radar Top 50 faces  4) Chart crosshair on Core",
+  evidence:"1) How Titan earns weight  2) Record → Calibration/Analog/Edge Proof  3) Brain 1000 search  4) Quarterly report below",
+  risk:"1) Risk profile quiz  2) Bankroll lessons  3) Trophy case + drawdown in Record  4) NO TRADE discipline"};
+ const goal=$("v8Goal");
+ const showPath=()=>{const el=$("v8PathOut");if(el)el.textContent=paths[goal.value]||""};
+ if(goal){goal.onchange=showPath;showPath()}
+ on("v8RiskBtn",()=>{const s=[1,2,3].reduce((a,i)=>a+(+$("v8Risk"+i).value||0),0);
+  $("v8RiskOut").textContent=s===0?"Profile: disciplined — price first, evidence before size. Paper $5 book fits.":
+   s<=2?"Profile: balanced — watch chase/tilt taxes; max price is the guardrail.":
+   "Profile: high tilt risk — NO TRADE is your edge. Keep paper, small, and journal every chase urge."});
+ on("v8SkillBtn",()=>{const s=[1,2,3].filter(i=>$("v8Skill"+i).value==="0").length;
+  $("v8SkillOut").textContent="Skill check "+s+"/3"+(s===3?" — Titan-ready. Paper only, honest record.":" — reread Learn cards above, then retry.")});
+ on("v8CreatorBtn",()=>copyText("TITAN LESSON KIT\n"+LEARN.map(l=>l[0]+": "+l[1]).join("\n\n")+
+  "\n\nPaper only. No guaranteed calls.","v8LearnStatus","Creator lesson kit copied."));
+ on("v8InviteBtn",()=>copyText("Titan — BTC 15-Minute Analyzer (paper only, honest record): "+
+  location.origin+location.pathname,"v8ProductStatus","Invite link copied."));
+ on("v8WrappedBtn",()=>{const F=derivedFamilies();
+  copyText((F.wrapped?F.wrapped[0]:"Titan Wrapped collecting")+" · TITAN AWAKENS","v8ProductStatus","Titan Wrapped copied.")});
+ document.querySelectorAll("[data-v8watch]").forEach(b=>b.onclick=()=>{
+  let w=v8Load("titanV8Watch",["kalshiDepth","brtiBooks","tape","okxPerp"]),k=b.dataset.v8watch;
+  w=w.includes(k)?w.filter(a=>a!==k):[...w,k];v8Save("titanV8Watch",w);renderV8()});
+ on("v8CoachFlag",()=>{const x=S.state;if(!x)return;
+  const f=v8Load("titanV8Coach",[]);if(!f.includes(x.ticker))f.push(x.ticker);
+  v8Save("titanV8Coach",f.slice(-50));renderV8()});
+ on("v8FeatureAdd",()=>{const v=$("v8FeatureInput").value.trim();if(!v)return;
+  const f=v8Load("titanV8Features",[]);f.push(v.slice(0,120));v8Save("titanV8Features",f.slice(-50));
+  $("v8FeatureInput").value="";renderV8()});
+ document.querySelectorAll("[data-v8vote]").forEach(b=>b.onclick=()=>{
+  const v=v8Load("titanV8Votes",{}),k=b.dataset.v8vote;v[k]=(v[k]||0)+1;v8Save("titanV8Votes",v);renderV8()});
+ const ee=$("v8ExportEvery");
+ if(ee){ee.value=String(v8Load("titanV8ExportEvery",0));
+  ee.onchange=()=>{const hrs=+ee.value;v8Save("titanV8ExportEvery",hrs);
+   v8Save("titanV8ExportDue",hrs?Date.now()+hrs*3600000:0);renderV8()}}
+ on("v8ExportNow",()=>{v8Download("titan-record.json",{exportedAt:new Date().toISOString(),
+   record:recordData(),notes:v8Load("titanV8Notes",{}),favorites:v8Load("titanV8Favs",[])});
+  const hrs=v8Load("titanV8ExportEvery",0);
+  if(hrs)v8Save("titanV8ExportDue",Date.now()+hrs*3600000);renderV8()});
+ const _panel=$("v8Surfaces");if(_panel)_panel._homeNext=_panel.nextElementSibling;
+ v8ApplyPrefs();
+})();
 
 renderLearn();render();
 setTimeout(()=>$("awakens").classList.add("done"),1100);

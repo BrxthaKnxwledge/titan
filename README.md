@@ -40,8 +40,8 @@ needle / node-flow animations with reduced-motion guard.
   funding/OI/liquidations/long-short/basis, Polymarket, Deribit
   DVOL/skew/gamma-proxy/max pain, macro DXY/yields/equities/gold/oil/CME,
   calendar, ETH, dominance, Fear & Greed/social/trending, mempool/mining/
-  stablecoin/active/MVRV. ETF flows, exchange netflows, SOPR, LMAX and
-  Google Trends/borrow are labeled unavailable (keyed/no free feed),
+  stablecoin/active/MVRV. ETF flows, exchange netflows, SOPR/holder supply, LMAX,
+  Google Trends/borrow and on-chain cohort/cost-basis are labeled unavailable (keyed/no free feed),
   lean 0 / weight 0, never invented. Tiered polling with TTL cache,
   in-flight dedupe, stale-while-revalidate and negative caching.
 - Promo/tiers UI in Learn: TITAN AWAKENS promo copy, Free vs Titan Pro
@@ -57,7 +57,7 @@ needle / node-flow animations with reduced-motion guard.
   Sync · buyers/sellers · ask/fair/max · PAPER/NO TRADE · record · shadow
   coverage, with copy button. Before minute 5 it is labeled preview.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v7`.
+- Cache: `titan-v8`.
 
 Static differences: GitHub record/factor grades are device-local until a
 server summary feed is published (Space uses server recorder every 15
@@ -87,3 +87,35 @@ never invented: LMAX, ETF flows, exchange netflows, SOPR, Google
 Trends/borrow rates, cohort data. Harness (same method before/after):
 offline 497 → 646 live, stubbed-live+record 625 → 806, top-50 faces
 50/50 when feeds answer. Phone verification still owner-side.
+
+## v8 — real surfaces + derived proxies (2026-12-26)
+
+Learn tab gained working device-local surfaces (below the exact Learn
+cards; layout/order Core/Radar/Brain/Record/Learn unchanged): large-text,
+one-hand thumb, compact landscape, high-contrast, colorblind-safe,
+density, privacy blur, professional mode, silent alarm border, haptic
+alerts, swipe tab navigation, panel pinning, gesture tutorial,
+print-friendly report/workbook, per-panel font size, command palette,
+keyboard shortcuts (1–5), layout presets, tap-a-number explainer,
+synced chart crosshair, window notes/favorites, lesson bookmarks with
+export/import sync code, learning path by goal, risk-profile quiz,
+onboarding skill check, creator lesson kit, invite link, strategy
+watchlist, paper trophy case, quarterly skill report, coach review
+queue, empty-state coach, feature request board, early feature voting,
+and scheduled record-export reminders (in-app only). Derived factors
+from data already fetched: Feature Graveyard/Birth, Titan Wrapped,
+Echo Chamber, Signal Alchemy, Calibration Compass, Kalshi resting-size
+book depth/imbalance, core-venue (Coinbase/Kraken) spread + Coinbase
+premium + BRTI divergence warning, regime aura, equal-volume buckets,
+and time-decay reminder — all shadow, weight 0, Brier-graded, never
+moving Titan %/PAPER/NO TRADE/record. Keyword honesty fixes: Exchange
+Netflow no longer mislabeled ETF ("nETF low"), receipt/clock/alert
+factors no longer matched as calibration ("rECEipt"), trailing-equity
+floor is record math not macro, and on-chain cohort/cost-basis is now
+its own unavailable family (weight 0, never invented) alongside ETF
+flows, exchange netflows, SOPR/holder, LMAX, Google Trends/borrow,
+astrology/tarot/voice/widget and Fun/Community. Harness (same method
+before/after; stubbed-live excludes unavailable families incl. cohort):
+offline 646 → 701 live, stubbed-live+record 806 → 847, top-50 faces
+41 → 42 offline and 50/50 when feeds answer. Cache `titan-v8`.
+Phone verification still owner-side.
