@@ -57,9 +57,33 @@ needle / node-flow animations with reduced-motion guard.
   Sync · buyers/sellers · ask/fair/max · PAPER/NO TRADE · record · shadow
   coverage, with copy button. Before minute 5 it is labeled preview.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v6`. Source only — not deployed by this build.
+- Cache: `titan-v7`.
 
 Static differences: GitHub record/factor grades are device-local until a
 server summary feed is published (Space uses server recorder every 15
 minutes), live values can differ by feed timing/CORS, and tools/promo/
 tiers/server/minute-5 panels sit below the exact Learn cards.
+
+## v7 — more real feeds (2026-12-26)
+
+Brain header now shows the honest breakdown: X live · Y awaiting data ·
+shadow weight 0. New public no-key feed families (all shadow, weight 0,
+Brier-graded, never move the call): Hyperliquid funding/OI/book/tape,
+Binance Vision spot book/tape (futures geo-blocked, labeled), multi-venue
+tape (Kraken/Bitstamp/Crypto.com/OKX; Gemini tape no CORS, labeled),
+venue stats (Coinbase/Gemini/Crypto.com/Deribit index), OKX spot,
+Deribit perp, FX DXY-approximation from ECB daily rates + gold/silver
+spot (yields/equities/oil still no CORS source, labeled), and on-chain
+plus (block height/halving countdown, projected block fees, Lightning,
+Bitcoin chain TVL). Tape now reports size distribution, prints/sec, jump
+prints and 1-second OHLC; books report depth slope; Kalshi depth reports
+a labeled churn proxy (not true cancels); Fear & Greed carries 7d/30d
+history; CoinMetrics adds tx/day. Derived analytics from candles/state/
+record: ADX, stochastic, OBV, flow toxicity, horizon stack, Bayesian
+intra-window path, base rates, Titan−market residual, NO TRADE would-be
+book, accuracy-by-confidence, early-vs-late, moon phase (context only).
+Learn tab gained a plain-words lessons card. Still unavailable weight 0,
+never invented: LMAX, ETF flows, exchange netflows, SOPR, Google
+Trends/borrow rates, cohort data. Harness (same method before/after):
+offline 497 → 646 live, stubbed-live+record 625 → 806, top-50 faces
+50/50 when feeds answer. Phone verification still owner-side.

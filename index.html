@@ -198,6 +198,8 @@ textarea{min-height:118px;resize:vertical}.note{font-size:12px;color:var(--dim)}
 </section>
 
 <section class="tab" id="tab-learn"><div class="learn" id="learnCards"></div>
+<article class="card" style="margin-top:12px;padding:16px"><h2 class="font-titan" style="margin:0">Titan lessons · plain words, live numbers</h2>
+<p style="font-size:14px;color:var(--dim)">RSI/EMA/MACD/Bollinger read momentum and stretch — extremes fade, they do not guarantee. Candle anatomy: body = conviction, wicks = rejection; support/resistance are prior swing shelves, momentum vs mean reversion is trend vs snap-back, chop is low efficiency. Volatility without panic: size follows sigma, not fear. Bankroll protection + position sizing: Kelly capped, $5 paper book, ruin math punishes oversizing; drawdown recovery needs bigger % gains than the loss. Probability vs price: ask above fair value loses even when direction is right — price chase, anchoring, confirmation bias, hot-hand and gambler's fallacy all tax the same mistake. Sample size, statistical significance, variance, survivorship and correlation illusion: small samples lie politely. Calibration, Brier and reliability buckets grade honesty; outcome/hindsight bias grade the result instead of the decision. Order-book depth, aggressive flow, slippage, partial fills, liquidity illusion and market-maker spread: the book you see is not the fill you get. News shock, economic calendar, weekend/time-of-day liquidity and timeframe mismatch change volatility, not truth. Journaling, loss review, streak psychology, overconfidence checks and checkpoint confirmation turn paper trades into evidence. Paper safety, real-money readiness, scam-bot red flags and guaranteed-call myths: no bot knows the final-60s average in advance. Glossary: BRTI = CF Benchmarks index, floor_strike = exact Kalshi target, flip risk = chance the leader still loses, EV = expected value after fees, NO TRADE = price wrong, not direction unknown.</p></article>
 <article class="card" style="margin-top:12px;padding:16px"><h2 class="font-titan" style="margin:0">Titan tools</h2>
 <p style="font-size:14px;color:var(--dim)">Timeline Web runs 10,000 paths live. Deep check runs 1,000,000 paths in a worker. Scalp, Next Echo, Settlement Anchor, Flip / Surge and Node Map data feeds live in Radar. Static GitHub record is device-local until a server summary feed is published below; the Space server recorder cannot run here.</p>
 <div class="tools">
@@ -574,7 +576,7 @@ $("feedErr").hidden=!S.error;if(S.error)$("feedErr").textContent="Feed issue: "+
 function renderCore(){const x=S.state,rec=recordStats();
 $("statRecord").textContent=rec.wins+"–"+rec.losses;$("statBook").textContent=signedMoney(rec.pnl);
 $("statBook").style.color=rec.pnl<0?"var(--down)":rec.pnl>0?"var(--up)":"";
-$("statBrain").textContent=IDEAS.slice(0,50).filter(i=>i._status==="live").length+"/50 faces live";
+const _live=IDEAS.filter(i=>i._status==="live").length;$("statBrain").textContent=IDEAS.slice(0,50).filter(i=>i._status==="live").length+"/50 faces live · "+_live+" live · "+(1000-_live)+" awaiting";
 if(!x){$("call").textContent="WAIT";$("subProb").textContent="TITAN AWAKENS…";return}
 const a=Math.PI*(1-x.probUp/100),nx=110+78*Math.cos(a),ny=105-78*Math.sin(a);
 $("needle").setAttribute("x2",nx.toFixed(1));$("needle").setAttribute("y2",ny.toFixed(1));
@@ -610,7 +612,7 @@ document.querySelectorAll("[data-group]").forEach(el=>el.onclick=()=>{S.group=el
 const q=($("factorSearch").value||"").toLowerCase();
 const list=IDEAS.filter(i=>(S.group==="All"||i.c===S.group)&&(!q||(i.r+" "+i.n+" "+i.c+" "+i.d).toLowerCase().includes(q)));
 S.offset=clamp(S.offset,0,Math.max(0,list.length-1));const page=list.slice(S.offset,S.offset+50);
-$("factorCount").textContent=list.length+" factors · showing "+(list.length?S.offset+1:0)+"–"+(S.offset+page.length);
+const _lv=IDEAS.filter(i=>i._status==="live").length;$("factorCount").textContent=_lv+" live · "+(1000-_lv)+" awaiting data · shadow weight 0 · "+list.length+" factors · showing "+(list.length?S.offset+1:0)+"–"+(S.offset+page.length);
 $("factorList").innerHTML=page.length?page.map(i=>factorRow(i,true)).join(""):'<div style="padding:16px 0;font-size:14px;color:var(--dim)">No factor matches that search.</div>';
 $("prevPage").disabled=S.offset<=0;$("nextPage").disabled=S.offset+50>=list.length}
 function renderRecord(){const r=recordStats();renderImprovements();
@@ -721,13 +723,13 @@ function shReg(key,label,tier,weight,ttl,staleAfter){
  if(!SH.reg[key])SH.reg[key]={key,label,tier,weight,ttl,staleAfter,status:"collecting",lean:null,detail:"collecting…",src:"",at:0,lastTry:0,nextTry:0,value:null,err:""};
  const e=SH.reg[key];e.label=label;e.tier=tier;e.weight=weight;e.ttl=ttl;e.staleAfter=staleAfter;return e}
 function shRenderSoon(){if(SH.renderTimer)return;SH.renderTimer=setTimeout(()=>{SH.renderTimer=0;if(!document.hidden)render()},450)}
-async function shFetch(key,url,ttl,ms,text){
+async function shFetch(key,url,ttl,ms,text,body){
  const now=Date.now(),hit=SH.cache.get(key);
  if(hit&&now-hit.t<ttl*1000){SH.stats.hits++;return hit.data}
  const start=()=>{if(SH.inflight.has(key)){SH.stats.dedup++;return SH.inflight.get(key)}
   SH.stats.fetch++;
   const p=(async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||8000);
-   try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});
+   try{const r=await fetch(url,{signal:c.signal,cache:"no-store",method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
     if(!r.ok)throw new Error("HTTP "+r.status);
     return text?await r.text():await r.json()}finally{clearTimeout(t)}})()
    .then(d=>{SH.cache.set(key,{data:d,t:Date.now()});SH.inflight.delete(key);return d})
@@ -737,6 +739,7 @@ async function shFetch(key,url,ttl,ms,text){
  return start()}
 const shJSON=(key,url,ttl,ms)=>shFetch(key,url,ttl,ms,false);
 const shText=(key,url,ttl,ms)=>shFetch(key,url,ttl,ms,true);
+const shPostJSON=(key,url,body,ttl,ms)=>shFetch(key,url,ttl,ms,false,body);
 function shJob(key,label,tier,weight,ttl,staleAfter,fn,force){
  const e=shReg(key,label,tier,weight,ttl,staleAfter),now=Date.now();
  if(SH.jobs.has(key))return SH.jobs.get(key);
@@ -778,15 +781,16 @@ function shBoard(){const s=shSummary();
 const SH_PROXY="https://orb-market-proxy.marquezmcd1.workers.dev";
 function shNum(x){const n=parseFloat(x);return isFinite(n)?n:null}
 function shBookStats(bids,asks,spot){
- let bb=null,ba=null,bid=0,ask=0,bw=0,aw=0;
+ let bb=null,ba=null,bid=0,ask=0,bw=0,aw=0,bid25=0,ask25=0,bid250=0,ask250=0;
  for(const r of bids||[]){const px=shNum(Array.isArray(r)?r[0]:r.price),sz=shNum(Array.isArray(r)?r[1]:(r.amount??r.size));
   if(px==null||sz==null)continue;if(bb==null||px>bb)bb=px;
-  if(spot&&px<=spot&&spot-px<=75){bid+=sz;bw=Math.max(bw,sz)}}
+  if(spot&&px<=spot){if(spot-px<=25)bid25+=sz;if(spot-px<=75){bid+=sz;bw=Math.max(bw,sz)}if(spot-px<=250)bid250+=sz}}
  for(const r of asks||[]){const px=shNum(Array.isArray(r)?r[0]:r.price),sz=shNum(Array.isArray(r)?r[1]:(r.amount??r.size));
   if(px==null||sz==null)continue;if(ba==null||px<ba)ba=px;
-  if(spot&&px>=spot&&px-spot<=75){ask+=sz;aw=Math.max(aw,sz)}}
+  if(spot&&px>=spot){if(px-spot<=25)ask25+=sz;if(px-spot<=75){ask+=sz;aw=Math.max(aw,sz)}if(px-spot<=250)ask250+=sz}}
  if(bb==null||ba==null||ba<bb)return null;
- return{mid:(bb+ba)/2,spread:ba-bb,bid,ask,bw,aw,
+ const slope=(bid250+ask250)>0?((bid250-bid25)-(ask250-ask25))/(bid250+ask250):0;
+ return{mid:(bb+ba)/2,spread:ba-bb,bid,ask,bw,aw,bid25,ask25,bid250,ask250,slope,
   imb:(bid+ask)>0?(bid-ask)/(bid+ask):0}}
 async function shKalshi(){
  const ticker=S.mkt&&S.mkt.ticker;if(!ticker)throw new Error("no Kalshi ticker yet");
@@ -807,12 +811,17 @@ async function shKalshi(){
    if(r.taker_side==="yes")ty+=ct;else if(r.taker_side==="no")tn+=ct}}
  if(!(yes+no>0)&&!tradeN)throw new Error("Kalshi book/trades empty or proxy blocked (CORS)");
  const depthImb=(yes+no)>0?(yes-no)/(yes+no):0,takerImb=(ty+tn)>0?(ty-tn)/(ty+tn):0;
+ const prevDepth=SH._kalshiPrevDepth;SH._kalshiPrevDepth=yes+no;
+ const churn=prevDepth&&prevDepth>0?Math.abs((yes+no)-prevDepth)/prevDepth:null;
+ const queueAhead=Math.round(yes+no);
  const spread=S.state?S.state.spread:null;
  return{lean:clamp(depthImb*70+takerImb*30,-100,100),src:"Kalshi via market proxy",
   detail:"depth YES "+Math.round(yes).toLocaleString()+" / NO "+Math.round(no).toLocaleString()+
    " · largest "+Math.round(largest).toLocaleString()+" · taker YES "+Math.round(ty).toLocaleString()+
-   " / NO "+Math.round(tn).toLocaleString()+(spread==null?"":" · spread "+spread.toFixed(1)+"¢"),
-  value:{yes,no,largest,ty,tn,tradeN,depthImb,takerImb,spread}}}
+   " / NO "+Math.round(tn).toLocaleString()+(spread==null?"":" · spread "+spread.toFixed(1)+"¢")+
+   (churn==null?"":" · book churn proxy "+(churn*100).toFixed(0)+"% (depth change, not true cancels)")+
+   " · queue depth "+queueAhead.toLocaleString()+" contracts",
+  value:{yes,no,largest,ty,tn,tradeN,depthImb,takerImb,spread,churn,queueAhead}}}
 async function shBrti(){
  const spot=S.spot||0;
  const defs=[
@@ -843,7 +852,7 @@ async function shBrti(){
  return{lean:clamp(imb*85,-100,100),src:"BRTI constituent public books (approximation)",
   detail:names.length+"/7 constituents live ("+names.join(", ")+") · median "+money0(median)+
    " · dispersion "+dispersion.toFixed(1)+"bps · avg spread $"+spread.toFixed(2)+
-   " · depth imb "+(imb>=0?"+":"")+(imb*100).toFixed(0)+"%"+
+   " · depth imb "+(imb>=0?"+":"")+(imb*100).toFixed(0)+"% · depth slope "+(names.reduce((a,n)=>a+(books[n].slope||0),0)/names.length>=0?"+":"")+(names.reduce((a,n)=>a+(books[n].slope||0),0)/names.length*100).toFixed(0)+"%"+
    (down.length?" · "+down.join("/")+" unavailable (CORS)":"")+" · LMAX unavailable (no public feed)",
   value:{books,median,dispersion,imb,spread,down}}}
 async function shTape(){
@@ -857,6 +866,13 @@ async function shTape(){
   if(e.sz>=0.5){large++;if(e.buy)whaleBuy+=usd;else whaleSell+=usd}
   const b=Math.round(e.px/25)*25,bk=buckets[b]||(buckets[b]={buy:0,sell:0});
   if(e.buy)bk.buy+=e.sz;else bk.sell+=e.sz}
+ const sizes=ev.map(e=>e.sz).sort((a,b)=>a-b);
+ const medSz=sizes.length?sizes[Math.floor(sizes.length/2)]:0,p90Sz=sizes.length?sizes[Math.floor(sizes.length*.9)]:0;
+ const spanSec=ev.length>1?Math.max(1,(ev[ev.length-1].t-ev[0].t)/1000):1,printsPerSec=ev.length/spanSec;
+ let jumpPrints=0;for(let i=1;i<ev.length;i++)if(Math.abs(ev[i].px-ev[i-1].px)>=10)jumpPrints++;
+ const secBuckets={};for(const e of ev){const k=Math.floor(e.t/1000),b=secBuckets[k]||(secBuckets[k]={o:e.px,h:e.px,l:e.px,c:e.px,v:0});
+  b.h=Math.max(b.h,e.px);b.l=Math.min(b.l,e.px);b.c=e.px;b.v+=e.sz}
+ const lastSec=Object.values(secBuckets).slice(-1)[0]||null;
  let sweeps=0;
  for(let i=2;i<ev.length;i++){const a=ev[i-2],b=ev[i-1],c=ev[i];
   if(c.t-a.t<=2000&&a.buy===b.buy&&b.buy===c.buy&&a.sz+b.sz+c.sz>=0.3)sweeps++}
@@ -867,8 +883,10 @@ async function shTape(){
  return{lean:clamp(imb*75+whaleImb*25,-100,100),src:"Coinbase tape",
   detail:"CVD "+(buy-sell>=0?"+":"")+(buy-sell).toFixed(2)+" BTC · buyers "+((buy/(buy+sell))*100).toFixed(1)+
    "% · whale net $"+Math.round(whaleBuy-whaleSell).toLocaleString()+" ("+large+" large) · sweeps "+sweeps+
-   (poc?" · footprint POC "+money0(poc.px):""),
-  value:{buy,sell,cvd:buy-sell,imb,whaleBuy,whaleSell,large,sweeps,poc}}}
+   (poc?" · footprint POC "+money0(poc.px):"")+" · median print "+medSz.toFixed(3)+" BTC · p90 "+p90Sz.toFixed(3)+
+   " · "+printsPerSec.toFixed(1)+" prints/s · jump prints "+jumpPrints+
+   (lastSec?" · 1s OHLC "+money0(lastSec.o)+"/"+money0(lastSec.h)+"/"+money0(lastSec.l)+"/"+money0(lastSec.c):""),
+  value:{buy,sell,cvd:buy-sell,imb,whaleBuy,whaleSell,large,sweeps,poc,medSz,p90Sz,printsPerSec,jumpPrints,lastSec}}}
 async function shOkx(){
  const [fund,oi,mark,index,ls,taker,liq]=await Promise.allSettled([
   shJSON("okxFund","https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",30,7000),
@@ -1065,13 +1083,16 @@ async function shDominance(){
   value:{btc,eth,mcap}}}
 async function shSentiment(){
  const [fng,trend,reddit]=await Promise.allSettled([
-  shJSON("fng","https://api.alternative.me/fng/?limit=1",300,8000),
+  shJSON("fng","https://api.alternative.me/fng/?limit=30",300,8000),
   shJSON("cgTrend","https://api.coingecko.com/api/v3/search/trending",300,9000),
   shJSON("reddit","https://www.reddit.com/r/Bitcoin/hot.json?limit=25",900,9000)]);
  const v={};const parts=[];
- if(fng.status==="fulfilled"){const r=(fng.value.data||[])[0]||{};
+  if(fng.status==="fulfilled"){const rows=fng.value.data||[],r=rows[0]||{};
   v.fng=parseInt(r.value,10);v.fngLabel=r.value_classification;
-  if(isFinite(v.fng)){S.fng=v.fng;parts.push("Fear & Greed "+v.fng+" ("+v.fngLabel+")")}}
+   const wk=rows[Math.min(7,rows.length-1)],mo=rows[rows.length-1];
+   v.fngWeek=wk?parseInt(wk.value,10):null;v.fngMonth=mo?parseInt(mo.value,10):null;
+   if(isFinite(v.fng)){S.fng=v.fng;parts.push("Fear & Greed "+v.fng+" ("+v.fngLabel+")"+
+    (isFinite(v.fngWeek)?" · 7d ago "+v.fngWeek:"")+(isFinite(v.fngMonth)?" · 30d ago "+v.fngMonth:""))}}
  if(trend.status==="fulfilled"){const coins=trend.value.coins||[];
   const idx=coins.findIndex(c=>/bitcoin/i.test(((c.item||{}).id||"")+" "+((c.item||{}).name||"")));
   v.trendRank=idx>=0?idx+1:null;
@@ -1097,7 +1118,7 @@ async function shOnchain(){
   shJSON("mempool","https://mempool.space/api/mempool",300,9000),
   shJSON("mempoolFees","https://mempool.space/api/v1/fees/recommended",300,9000),
   shJSON("mempoolRecent","https://mempool.space/api/mempool/recent",300,9000),
-  shJSON("coinmetrics","https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=AdrActCnt,CapMVRVCur&frequency=1d&page_size=30",1800,10000),
+  shJSON("coinmetrics","https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=AdrActCnt,CapMVRVCur,TxCnt&frequency=1d&page_size=30",1800,10000),
   shJSON("bcStats","https://api.blockchain.info/stats",600,9000)]);
  const v={};const parts=[];
  if(mp.status==="fulfilled"){v.mempool={count:mp.value.count,vsize:mp.value.vsize};
@@ -1110,9 +1131,11 @@ async function shOnchain(){
  if(cm.status==="fulfilled"){const rows=cm.value.data||[];
   if(rows.length>=2){const last=rows[rows.length-1],week=rows[Math.max(0,rows.length-8)];
    v.active=shNum(last.AdrActCnt);v.activeWeek=shNum(week.AdrActCnt);
-   v.mvrv=shNum(last.CapMVRVCur);v.mvrvWeek=shNum(week.CapMVRVCur);v.asOf=last.time;
+    v.mvrv=shNum(last.CapMVRVCur);v.mvrvWeek=shNum(week.CapMVRVCur);v.asOf=last.time;
+    v.txCnt=shNum(last.TxCnt);v.txCntWeek=shNum(week.TxCnt);
    if(v.active!=null)parts.push("active addresses "+Math.round(v.active).toLocaleString());
-   if(v.mvrv!=null)parts.push("MVRV "+v.mvrv.toFixed(2))}}
+    if(v.mvrv!=null)parts.push("MVRV "+v.mvrv.toFixed(2));
+    if(v.txCnt!=null)parts.push("tx/day "+Math.round(v.txCnt).toLocaleString())}}
  if(stats.status==="fulfilled"){v.hashRate=shNum(stats.value.hash_rate);
   if(v.hashRate!=null)parts.push("hash rate "+Math.round(v.hashRate).toLocaleString()+" GH/s")}
  parts.push("SOPR unavailable (keyed)");
@@ -1147,6 +1170,206 @@ async function shStable(){
   detail:"stablecoin supply $"+(last/1e9).toFixed(1)+"B"+
    (chg==null?"":" · 7d "+(chg>=0?"+":"")+chg.toFixed(2)+"%"),
   value:{total:last,weekAgo:week,chg}}}
+
+async function shHyperliquid(){
+ const [ctx,book,trades]=await Promise.allSettled([
+  shPostJSON("hlCtx","https://api.hyperliquid.xyz/info",{type:"metaAndAssetCtxs"},15,8000),
+  shPostJSON("hlBook","https://api.hyperliquid.xyz/info",{type:"l2Book",coin:"BTC"},10,8000),
+  shPostJSON("hlTrades","https://api.hyperliquid.xyz/info",{type:"recentTrades",coin:"BTC"},10,8000)]);
+ const v={};
+ if(ctx.status==="fulfilled"&&Array.isArray(ctx.value)){const uni=(ctx.value[0]||{}).universe||[],idx=uni.findIndex(u=>u.name==="BTC");
+  const c=(ctx.value[1]||[])[idx>=0?idx:0]||{};
+  v.funding=shNum(c.funding);v.oiBtc=shNum(c.openInterest);v.mark=shNum(c.markPx);v.oracle=shNum(c.oraclePx);
+  v.premium=shNum(c.premium);v.dayVolUsd=shNum(c.dayNtlVlm);v.prevDayPx=shNum(c.prevDayPx);
+  if(v.oiBtc!=null&&v.mark)v.oiUsd=v.oiBtc*v.mark;
+  v.basis=(v.mark!=null&&v.oracle)?(v.mark-v.oracle)/v.oracle*100:null}
+ if(book.status==="fulfilled"&&book.value.levels){const lv=book.value.levels;
+  const st=shBookStats((lv[0]||[]).map(r=>[r.px,r.sz]),(lv[1]||[]).map(r=>[r.px,r.sz]),S.spot||v.mark);
+  if(st){v.bookImb=st.imb;v.bookSpread=st.spread;v.depthSlope=st.slope}}
+ if(trades.status==="fulfilled"&&Array.isArray(trades.value)){let buy=0,sell=0;
+  for(const t of trades.value){const sz=shNum(t.sz)||0;if(t.side==="B")buy+=sz;else sell+=sz}
+  v.takerBuy=buy;v.takerSell=sell;v.tradeN=trades.value.length}
+ if(v.mark==null&&v.funding==null)throw new Error("Hyperliquid blocked (CORS/network)");
+ const parts=[];
+ if(v.funding!=null)parts.push("funding "+(v.funding*100).toFixed(4)+"%/h");
+ if(v.oiUsd!=null)parts.push("OI $"+Math.round(v.oiUsd/1e6).toLocaleString()+"M");
+ if(v.basis!=null)parts.push("mark-oracle basis "+(v.basis>=0?"+":"")+v.basis.toFixed(3)+"%");
+ if(v.bookImb!=null)parts.push("book imb "+(v.bookImb>=0?"+":"")+(v.bookImb*100).toFixed(0)+"%");
+ if(v.takerBuy!=null)parts.push("recent taker buy "+v.takerBuy.toFixed(2)+" / sell "+v.takerSell.toFixed(2)+" BTC");
+ if(v.dayVolUsd!=null)parts.push("day vol $"+Math.round(v.dayVolUsd/1e6).toLocaleString()+"M");
+ let lean=0;
+ if(v.basis!=null)lean+=clamp(v.basis*220,-45,45);
+ if(v.funding!=null)lean+=clamp(-v.funding*400000,-25,25);
+ if(v.bookImb!=null)lean+=v.bookImb*35;
+ if(v.takerBuy!=null&&(v.takerBuy+v.takerSell)>0)lean+=((v.takerBuy-v.takerSell)/(v.takerBuy+v.takerSell))*25;
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"Hyperliquid public info",value:v}}
+async function shBinanceSpot(){
+ const [tick,depth,agg]=await Promise.allSettled([
+  shJSON("bnTick","https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT",15,8000),
+  shJSON("bnDepth","https://data-api.binance.vision/api/v3/depth?symbol=BTCUSDT&limit=100",10,8000),
+  shJSON("bnAgg","https://data-api.binance.vision/api/v3/aggTrades?symbol=BTCUSDT&limit=200",10,8000)]);
+ const v={};
+ if(tick.status==="fulfilled"){v.last=shNum(tick.value.lastPrice);v.chg24=shNum(tick.value.priceChangePercent);
+  v.vol24=shNum(tick.value.volume);v.high24=shNum(tick.value.highPrice);v.low24=shNum(tick.value.lowPrice);
+  v.wavg=shNum(tick.value.weightedAvgPrice);v.trades24=shNum(tick.value.count)}
+ if(depth.status==="fulfilled"){const st=shBookStats(depth.value.bids,depth.value.asks,S.spot||v.last);
+  if(st){v.bookImb=st.imb;v.bookSpread=st.spread;v.depthSlope=st.slope;v.mid=st.mid}}
+ if(agg.status==="fulfilled"&&Array.isArray(agg.value)){let buy=0,sell=0;
+  for(const t of agg.value){const q=shNum(t.q)||0;if(t.m)sell+=q;else buy+=q}
+  v.takerBuy=buy;v.takerSell=sell}
+ if(v.last==null)throw new Error("Binance spot mirror blocked (CORS/region); futures geo-blocked");
+ const parts=["BTCUSDT spot "+money0(v.last)];
+ if(v.chg24!=null)parts.push("24h "+(v.chg24>=0?"+":"")+v.chg24.toFixed(2)+"%");
+ if(v.bookImb!=null)parts.push("book imb "+(v.bookImb>=0?"+":"")+(v.bookImb*100).toFixed(0)+"%");
+ if(v.takerBuy!=null)parts.push("agg taker buy "+v.takerBuy.toFixed(2)+" / sell "+v.takerSell.toFixed(2)+" BTC");
+ if(S.spot&&v.last)parts.push("vs Coinbase "+(v.last-S.spot>=0?"+$":"−$")+Math.abs(Math.round(v.last-S.spot)));
+ parts.push("spot only — Binance futures unavailable (geo)");
+ let lean=0;
+ if(v.bookImb!=null)lean+=v.bookImb*40;
+ if(v.takerBuy!=null&&(v.takerBuy+v.takerSell)>0)lean+=((v.takerBuy-v.takerSell)/(v.takerBuy+v.takerSell))*35;
+ if(v.chg24!=null)lean+=clamp(v.chg24*4,-20,20);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"Binance Vision spot mirror",value:v}}
+async function shVenueTape(){
+ const jobs=[
+  ["Kraken",shJSON("krTrades","https://api.kraken.com/0/public/Trades?pair=XBTUSD&count=100",10,8000)
+   .then(d=>{const rows=Object.values(d.result||{})[0]||[];let buy=0,sell=0;
+    for(const r of rows){const sz=shNum(r[1])||0;if(r[3]==="b")buy+=sz;else sell+=sz}return{buy,sell,n:rows.length}})],
+  ["Bitstamp",shJSON("bsTrades","https://www.bitstamp.net/api/v2/transactions/btcusd/",15,8000)
+   .then(rows=>{let buy=0,sell=0;for(const r of rows||[]){const sz=shNum(r.amount)||0;
+    if(String(r.type)==="0")buy+=sz;else sell+=sz}return{buy,sell,n:(rows||[]).length}})],
+  ["Crypto.com",shJSON("ccTrades","https://api.crypto.com/exchange/v1/public/get-trades?instrument_name=BTC_USD&count=100",10,8000)
+   .then(d=>{const rows=((d.result||{}).data)||[];let buy=0,sell=0;
+    for(const r of rows){const sz=shNum(r.q)||0;if(/buy/i.test(String(r.s||"")))buy+=sz;else sell+=sz}
+    return{buy,sell,n:rows.length}})],
+  ["OKX spot",shJSON("okxTrades","https://www.okx.com/api/v5/market/trades?instId=BTC-USDT&limit=100",10,8000)
+   .then(d=>{let buy=0,sell=0;for(const r of d.data||[]){const sz=shNum(r.sz)||0;
+    if(r.side==="buy")buy+=sz;else sell+=sz}return{buy,sell,n:(d.data||[]).length}})]];
+ const settled=await Promise.allSettled(jobs.map(j=>j[1]));
+ const venues={},down=[];let buy=0,sell=0;
+ settled.forEach((r,i)=>{if(r.status==="fulfilled"&&r.value.n){venues[jobs[i][0]]=r.value;buy+=r.value.buy;sell+=r.value.sell}
+  else down.push(jobs[i][0])});
+ if(!Object.keys(venues).length)throw new Error("venue tapes blocked (CORS/network)");
+ const imb=(buy+sell)>0?(buy-sell)/(buy+sell):0;
+ return{lean:clamp(imb*80,-100,100),src:"Kraken/Bitstamp/Crypto.com/OKX public tapes",
+  detail:Object.keys(venues).length+"/4 venue tapes live ("+Object.keys(venues).join(", ")+") · taker buy "+
+   buy.toFixed(2)+" / sell "+sell.toFixed(2)+" BTC · imb "+(imb>=0?"+":"")+(imb*100).toFixed(0)+"%"+
+   (down.length?" · "+down.join("/")+" unavailable":"")+" · Gemini tape unavailable (no CORS)",
+  value:{venues,buy,sell,imb,down}}}
+async function shVenueStats(){
+ const [cb,gm,cc,der]=await Promise.allSettled([
+  shJSON("cbStats","https://api.exchange.coinbase.com/products/BTC-USD/stats",60,8000),
+  shJSON("gmTick","https://api.gemini.com/v1/pubticker/btcusd",15,8000),
+  shJSON("ccTick","https://api.crypto.com/exchange/v1/public/get-tickers?instrument_name=BTC_USD",15,8000),
+  shJSON("derIndex","https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd",30,8000)]);
+ const v={},parts=[];
+ if(cb.status==="fulfilled"){v.cbOpen=shNum(cb.value.open);v.cbHigh=shNum(cb.value.high);v.cbLow=shNum(cb.value.low);
+  v.cbVol=shNum(cb.value.volume);
+  if(v.cbHigh&&v.cbLow)parts.push("Coinbase 24h range "+money0(v.cbLow)+"–"+money0(v.cbHigh)+" · vol "+Math.round(v.cbVol||0).toLocaleString()+" BTC")}
+ if(gm.status==="fulfilled"){v.geminiLast=shNum(gm.value.last);v.geminiBid=shNum(gm.value.bid);v.geminiAsk=shNum(gm.value.ask);
+  if(v.geminiLast)parts.push("Gemini "+money0(v.geminiLast))}
+ if(cc.status==="fulfilled"){const r=(((cc.value.result||{}).data)||[])[0]||{};
+  v.ccLast=shNum(r.a);v.ccVol=shNum(r.v);if(v.ccLast)parts.push("Crypto.com "+money0(v.ccLast))}
+ if(der.status==="fulfilled"){v.deribitIndex=shNum((der.value.result||{}).index_price);
+  if(v.deribitIndex)parts.push("Deribit index "+money0(v.deribitIndex))}
+ const mids=[v.geminiLast,v.ccLast,v.deribitIndex,S.spot].filter(x=>x!=null&&isFinite(x));
+ if(parts.length<2)throw new Error("venue stats blocked (CORS/network)");
+ v.dispersion=mids.length>1?(Math.max(...mids)-Math.min(...mids)):null;
+ if(v.dispersion!=null)parts.push("venue dispersion $"+Math.round(v.dispersion));
+ const rangePos=(S.spot&&v.cbHigh&&v.cbLow&&v.cbHigh>v.cbLow)?(S.spot-v.cbLow)/(v.cbHigh-v.cbLow)*100:null;
+ v.rangePos24=rangePos;
+ return{lean:rangePos==null?0:clamp(rangePos-50,-60,60),detail:parts.join(" · "),
+  src:"Coinbase/Gemini/Crypto.com/Deribit public",value:v}}
+async function shOkxSpot(){
+ const [book,cand]=await Promise.allSettled([
+  shJSON("okxSpotBook","https://www.okx.com/api/v5/market/books?instId=BTC-USDT&sz=50",10,8000),
+  shJSON("okxSpotCand","https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1m&limit=60",30,8000)]);
+ const v={};
+ if(book.status==="fulfilled"){const r=(book.value.data||[])[0]||{};
+  const st=shBookStats(r.bids,r.asks,S.spot);if(st){v.bookImb=st.imb;v.mid=st.mid;v.depthSlope=st.slope;v.spread=st.spread}}
+ if(cand.status==="fulfilled"){const rows=(cand.value.data||[]).slice().reverse();
+  if(rows.length>15){const last=shNum(rows[rows.length-1][4]),prev=shNum(rows[rows.length-16][4]);
+   v.last=last;v.mom15=(last!=null&&prev!=null)?last-prev:null;
+   v.vol15=rows.slice(-15).reduce((a,r)=>a+(shNum(r[5])||0),0)}}
+ if(v.mid==null&&v.last==null)throw new Error("OKX spot blocked (CORS/network)");
+ const parts=[];
+ if(v.mid!=null)parts.push("OKX spot mid "+money0(v.mid));
+ if(v.bookImb!=null)parts.push("book imb "+(v.bookImb>=0?"+":"")+(v.bookImb*100).toFixed(0)+"%");
+ if(v.mom15!=null)parts.push("15m momentum "+(v.mom15>=0?"+$":"−$")+Math.abs(Math.round(v.mom15)));
+ if(S.spot&&v.mid)parts.push("vs Coinbase "+(v.mid-S.spot>=0?"+$":"−$")+Math.abs(Math.round(v.mid-S.spot)));
+ let lean=0;if(v.bookImb!=null)lean+=v.bookImb*45;if(v.mom15!=null)lean+=clamp(v.mom15/6,-40,40);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"OKX spot public",value:v}}
+async function shDeribitPerp(){
+ const d=await shJSON("derPerp","https://www.deribit.com/api/v2/public/ticker?instrument_name=BTC-PERPETUAL",30,8000);
+ const r=d.result||{},v={};
+ v.mark=shNum(r.mark_price);v.index=shNum(r.index_price);v.funding8h=shNum(r.current_funding);
+ v.oi=shNum(r.open_interest);v.bestBid=shNum(r.best_bid_price);v.bestAsk=shNum(r.best_ask_price);
+ const st=r.stats||{};v.vol24=shNum(st.volume);v.chg24=shNum(st.price_change);
+ v.basis=(v.mark!=null&&v.index)?(v.mark-v.index)/v.index*100:null;
+ if(v.mark==null)throw new Error("Deribit perp blocked");
+ const parts=["Deribit perp "+money0(v.mark)];
+ if(v.funding8h!=null)parts.push("funding "+(v.funding8h*100).toFixed(4)+"%/8h");
+ if(v.basis!=null)parts.push("basis "+(v.basis>=0?"+":"")+v.basis.toFixed(3)+"%");
+ if(v.oi!=null)parts.push("OI "+Math.round(v.oi).toLocaleString()+" BTC");
+ if(v.chg24!=null)parts.push("24h "+(v.chg24>=0?"+":"")+v.chg24.toFixed(2)+"%");
+ let lean=0;if(v.basis!=null)lean+=clamp(v.basis*220,-45,45);
+ if(v.funding8h!=null)lean+=clamp(-v.funding8h*60000,-25,25);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),src:"Deribit public perp",value:v}}
+async function shMacroAlt(){
+ const end=new Date(),start=new Date(Date.now()-10*86400000);
+ const iso=d=>d.toISOString().slice(0,10);
+ const [fx,gold,silver]=await Promise.allSettled([
+  shJSON("frankfurter","https://api.frankfurter.app/"+iso(start)+".."+iso(end)+"?from=USD&to=EUR,JPY,GBP,CAD,SEK,CHF",3600,9000),
+  shJSON("goldApi","https://api.gold-api.com/price/XAU",300,8000),
+  shJSON("silverApi","https://api.gold-api.com/price/XAG",300,8000)]);
+ const v={},parts=[];
+ if(fx.status==="fulfilled"&&fx.value.rates){const dates=Object.keys(fx.value.rates).sort();
+  const last=fx.value.rates[dates[dates.length-1]],prev=fx.value.rates[dates[0]];
+  // ICE DXY formula approximation from ECB daily reference rates, labeled approx
+  const dxy=r=>50.14348112*Math.pow(1/r.EUR,-0.576)*Math.pow(r.JPY,0.136)*Math.pow(1/r.GBP,-0.119)*
+   Math.pow(r.CAD,0.091)*Math.pow(r.SEK,0.042)*Math.pow(r.CHF,0.036);
+  if(last&&last.EUR){v.dxyApprox=dxy(last);v.dxyPrev=prev&&prev.EUR?dxy(prev):null;
+   v.eurUsd=1/last.EUR;v.usdJpy=last.JPY;v.fxDate=dates[dates.length-1];
+   parts.push("DXY approx "+v.dxyApprox.toFixed(2)+" (ECB daily "+v.fxDate+", formula approx)"+
+    (v.dxyPrev?" · 10d "+(v.dxyApprox-v.dxyPrev>=0?"+":"")+(v.dxyApprox-v.dxyPrev).toFixed(2):"")+
+    " · EUR/USD "+v.eurUsd.toFixed(4)+" · USD/JPY "+v.usdJpy.toFixed(1))}}
+ if(gold.status==="fulfilled"){v.gold=shNum(gold.value.price);
+  if(v.gold)parts.push("gold spot $"+v.gold.toLocaleString(undefined,{maximumFractionDigits:0}))}
+ if(silver.status==="fulfilled"){v.silver=shNum(silver.value.price);
+  if(v.silver)parts.push("silver $"+v.silver.toFixed(2))}
+ if(!parts.length)throw new Error("FX/gold feeds blocked (CORS/network)");
+ let lean=0;
+ if(v.dxyApprox!=null&&v.dxyPrev)lean+=clamp(-(v.dxyApprox-v.dxyPrev)*18,-45,45);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · ")+" · yields/equities/oil still unavailable (no CORS source)",
+  src:"Frankfurter ECB daily / gold-api spot",value:v}}
+async function shOnchainPlus(){
+ const [tip,blocks,fees,ln,tvl]=await Promise.allSettled([
+  shJSON("mpTip","https://mempool.space/api/blocks/tip/height",300,8000),
+  shJSON("mpBlocks","https://mempool.space/api/blocks",300,9000),
+  shJSON("mpBlockFees","https://mempool.space/api/v1/fees/mempool-blocks",300,9000),
+  shJSON("mpLightning","https://mempool.space/api/v1/lightning/statistics/latest",3600,9000),
+  shJSON("llamaBtcTvl","https://api.llama.fi/v2/historicalChainTvl/Bitcoin",3600,12000)]);
+ const v={},parts=[];
+ if(tip.status==="fulfilled"&&isFinite(tip.value)){v.height=tip.value;
+  v.blocksToHalving=1050000-tip.value;
+  parts.push("block height "+tip.value.toLocaleString()+" · "+v.blocksToHalving.toLocaleString()+" blocks to halving (1,050,000)")}
+ if(blocks.status==="fulfilled"&&Array.isArray(blocks.value)&&blocks.value.length){
+  const b=blocks.value[0];v.lastBlockTx=b.tx_count;v.lastBlockAt=b.timestamp;
+  parts.push("last block "+Number(b.tx_count).toLocaleString()+" tx")}
+ if(fees.status==="fulfilled"&&Array.isArray(fees.value)&&fees.value.length){
+  v.nextBlockMedianFee=shNum(fees.value[0].medianFee);v.projectedBlocks=fees.value.length;
+  if(v.nextBlockMedianFee!=null)parts.push("next-block median fee "+v.nextBlockMedianFee.toFixed(2)+" sat/vB · "+fees.value.length+" projected blocks")}
+ if(ln.status==="fulfilled"){const l=(ln.value||{}).latest||{};
+  v.lnChannels=l.channel_count;v.lnNodes=l.node_count;v.lnCapacityBtc=l.total_capacity?l.total_capacity/1e8:null;
+  if(v.lnChannels)parts.push("Lightning "+Number(v.lnChannels).toLocaleString()+" channels · "+(v.lnCapacityBtc?v.lnCapacityBtc.toFixed(0)+" BTC capacity":""))}
+ if(tvl.status==="fulfilled"&&Array.isArray(tvl.value)&&tvl.value.length>8){
+  const last=tvl.value[tvl.value.length-1],week=tvl.value[tvl.value.length-8];
+  v.btcTvl=shNum(last.tvl);v.btcTvlChg=(v.btcTvl&&week.tvl)?(v.btcTvl/week.tvl-1)*100:null;
+  if(v.btcTvl)parts.push("Bitcoin chain TVL $"+(v.btcTvl/1e9).toFixed(2)+"B"+
+   (v.btcTvlChg==null?"":" · 7d "+(v.btcTvlChg>=0?"+":"")+v.btcTvlChg.toFixed(2)+"%"))}
+ if(parts.length<2)throw new Error("on-chain plus feeds blocked");
+ let lean=0;if(v.btcTvlChg!=null)lean+=clamp(v.btcTvlChg*6,-35,35);
+ return{lean:clamp(lean,-100,100),detail:parts.join(" · "),
+  src:"mempool.space / DefiLlama",value:v}}
 function shUnavailable(reason){return async()=>{throw new Error(reason)}}
 const SH_JOBS=[
  ["kalshiDepth","Kalshi book + trades","fast",1.2,5,30,shKalshi],
@@ -1164,6 +1387,14 @@ const SH_JOBS=[
  ["onchain","Mempool / active / MVRV","slow",0.5,300,1800,shOnchain],
  ["mining","Mining hashrate/difficulty","slow",0.3,600,3600,shMining],
  ["stablecoin","Stablecoin supply","slow",0.5,1800,7200,shStable],
+ ["hyperliquid","Hyperliquid funding/OI/book/tape","fast",0.9,15,90,shHyperliquid],
+ ["binanceSpot","Binance spot book/tape (Vision mirror)","fast",0.8,10,60,shBinanceSpot],
+ ["venueTape","Multi-venue tape Kraken/Bitstamp/Crypto.com/OKX","fast",0.9,10,60,shVenueTape],
+ ["venueStats","Venue stats Coinbase/Gemini/Crypto.com/Deribit index","med",0.6,30,180,shVenueStats],
+ ["okxSpot","OKX spot book/candles","fast",0.7,10,60,shOkxSpot],
+ ["deribitPerp","Deribit perp funding/basis/OI","med",0.7,30,180,shDeribitPerp],
+ ["macroAlt","FX DXY-approx + gold/silver spot","slow",0.6,600,7200,shMacroAlt],
+ ["onchainPlus","Block height/halving/Lightning/BTC TVL","slow",0.5,300,3600,shOnchainPlus],
  ["lmax","LMAX Digital book","slow",0.4,900,900,shUnavailable("no public REST feed / socket silence (keyed)")],
  ["etf","ETF flows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
  ["exchangeFlow","Exchange in/outflows","slow",0.6,900,900,shUnavailable("no free live feed (keyed)")],
@@ -1277,6 +1508,47 @@ function derivedFamilies(){
   S.probHist.length>1?x.probUp-S.probHist[0].probUp:0;
  const regime=eff>.45?(x.mom>=0?"trend up":"trend down"):x.vol>45?"high-vol chop":rangePos>85||rangePos<15?"range edge":"chop";
  const alertState=x.flipRisk>=40?"flip alert hot":x.paper?"edge window open":x.spread>5?"spread warning":feedAge>10?"feed stale alert":"no alert hot";
+ /* v7 derived analytics: real math on candles/state/record/probability path */
+ const adx=(()=>{let tr=0,pdm=0,mdm=0;for(let i=Math.max(1,c.length-14);i<c.length;i++){
+   tr+=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c));
+   const up=c[i].h-c[i-1].h,dn=c[i-1].l-c[i].l;if(up>dn&&up>0)pdm+=up;if(dn>up&&dn>0)mdm+=dn}
+  if(!tr)return 0;const pdi=pdm/tr*100,mdi=mdm/tr*100;return(pdi+mdi)?Math.abs(pdi-mdi)/(pdi+mdi)*100:0})();
+ const stoch=(()=>{const seg14=c.slice(-14),hh=Math.max(...seg14.map(v=>v.h)),ll=Math.min(...seg14.map(v=>v.l));
+  return hh>ll?(x.spot-ll)/(hh-ll)*100:50})();
+ const obv=seg.reduce((a,v)=>a+(v.c>=v.o?v.v:-v.v),0);
+ const signedVol=seg.reduce((a,v)=>a+(v.c>=v.o?v.v:-v.v),0),totVol=seg.reduce((a,v)=>a+v.v,0);
+ const toxicity=totVol?Math.abs(signedVol)/totVol:0;
+ const gaps=c.slice(-30).map((v,i,a)=>i?Math.abs(v.o-a[i-1].c):0),maxGap=gaps.length?Math.max(...gaps):0;
+ const jumps=c.slice(-30).filter((v,i,a)=>i&&Math.abs(v.c-a[i-1].c)>=25).length;
+ const venueVals=Object.entries(S.venues).filter(([,v])=>isFinite(v));
+ const venueDisp=venueVals.length>1?Math.max(...venueVals.map(v=>v[1]))-Math.min(...venueVals.map(v=>v[1])):null;
+ const moonAge=((Date.now()-Date.parse("2000-01-06T18:14:00Z"))/86400000)%29.53058867;
+ const moonIllum=(1-Math.cos(2*Math.PI*moonAge/29.53058867))/2;
+ const horizons=[5,10,15].map(h=>{const sig=Math.max(x.vol*Math.sqrt(h),1);
+  return h+"m "+(normCdf((x.forecast-x.target)/sig)*100).toFixed(1)+"% UP"}).join(" · ");
+ const probPath=S.probHist.filter(h=>h.ticker===x.ticker);
+ const bayesPath=probPath.length>1?probPath[0].probUp.toFixed(1)+"% → "+x.probUp.toFixed(1)+"% over "+probPath.length+" ticks":"collecting ticks this window";
+ const upBase=rows.length?rows.filter(r=>r.result==="UP").length/rows.length*100:null;
+ const condSide=rows.length?rows.filter(r=>r.call===x.call):[];
+ const condWin=condSide.length?condSide.filter(r=>r.result===r.call).length/condSide.length*100:null;
+ const residual=rows.length?rows.reduce((a,r)=>a+(r.probUp-(r.marketProbUp||50)),0)/rows.length:null;
+ const noTradeRows=rows.filter(r=>!r.paper);
+ const wouldBe=noTradeRows.reduce((a,r)=>{const ask=r.askCents/100,ct=5/Math.max(ask,.01),fee=.07*ct*ask*(1-ask);
+  return a+(r.result===r.call?ct-5-fee:-5-fee)},0);
+ const bucketsAcc=[[50,60],[60,70],[70,80],[80,101]].map(([lo,hi])=>{
+  const b=rows.filter(r=>{const l=Math.max(r.probUp,100-r.probUp);return l>=lo&&l<hi});
+  return lo+"s:"+(b.length?Math.round(b.filter(r=>r.result===r.call).length/b.length*100)+"% (n="+b.length+")":"n=0")}).join(" · ");
+ const early=rows.filter(r=>(r.minuteIn||0)<5),late=rows.filter(r=>(r.minuteIn||0)>=5);
+ const accOf=a=>a.length?Math.round(a.filter(r=>r.result===r.call).length/a.length*100)+"% (n="+a.length+")":"n=0";
+ const winRows=rows.filter(r=>r.result===r.call),lossRows=rows.filter(r=>r.result!==r.call);
+ const avgLeader=a=>a.length?(a.reduce((s2,r)=>s2+Math.max(r.probUp,100-r.probUp),0)/a.length).toFixed(1)+"%":"—";
+ const avgAsk=a=>a.length?(a.reduce((s2,r)=>s2+r.askCents,0)/a.length).toFixed(0)+"¢":"—";
+ const bestStreak=(()=>{let b=0,cur=0;for(const r of rows){if(r.result===r.call){cur++;b=Math.max(b,cur)}else cur=0}return b})();
+ const avgSpreadRec=rows.length?(rows.reduce((a,r)=>a+(r.spread||0),0)/rows.length).toFixed(1):null;
+ const carryE=(typeof shLive==="function")?(shLive("hyperliquid")||shLive("okxPerp")||shLive("bybitPerp")||shLive("deribitPerp")):null;
+ const shadowLeanNow=(()=>{try{const sh=shSummary();return sh.upPct}catch(e){return null}})();
+ const sessionName=(()=>{const h=new Date().getUTCHours();
+  return h>=0&&h<8?"Asia":h<13?"London":h<21?"New York":"late US"})();
  const F={
   calibration:[cal.probUp==null?"calibration collecting n="+cal.n:"calibrated shadow "+(cal.probUp>=50?"UP ":"DOWN ")+cal.leader.toFixed(1)+"% · T="+cal.T.toFixed(2)+" · walk-forward Brier "+(cal.wfCalBrier==null?"—":cal.wfCalBrier.toFixed(3))+" vs market "+(cal.wfMarketBrier==null?"—":cal.wfMarketBrier.toFixed(3)),
    cal.probUp==null?0:(cal.probUp-50)*2,cal.n>=5?"live":"shadow"],
@@ -1286,7 +1558,7 @@ function derivedFamilies(){
    edge.delta==null?0:clamp(edge.delta*600,-80,80),edge.n?"live":"shadow"],
   ceiling:["ceiling "+x.ceiling.toFixed(1)+"% · raw "+x.rawLeader.toFixed(1)+"% → "+x.leader.toFixed(1)+"% · "+x.ceilingReason,clamp(x.ceiling-70,-60,60)],
   uncertainty:["uncertainty: flip "+x.flipRisk.toFixed(1)+"% · sync "+x.sync+"% · disagreement "+x.disagreement.toFixed(1)+" pts · ceiling "+x.ceiling.toFixed(1)+"%",-dir*(100-x.sync)/2],
-  evidence:["evidence ledger: "+rec.rows.length+" recorded · "+rows.length+" graded · "+rec.pending+" pending · titan-v6 · no backfill",rows.length?40:10],
+  evidence:["evidence ledger: "+rec.rows.length+" recorded · "+rows.length+" graded · "+rec.pending+" pending · titan-v7 · no backfill",rows.length?40:10],
   record:["record "+rec.wins+"–"+rec.losses+" · paper "+rec.pw+"–"+rec.pl+" · $5 "+signedMoney(rec.pnl)+" · pending "+rec.pending,dir*30],
   riskBook:["paper book "+signedMoney(rec.pnl)+" · drawdown $"+drawdown.toFixed(2)+" · streak "+streak+streakSide+" · max loss run "+maxLossRun+" · NO TRADE "+noTrades+"/"+rows.length,
    clamp(rec.pnl*4-drawdown*6,-70,70),rows.length?"live":"shadow"],
@@ -1317,10 +1589,55 @@ function derivedFamilies(){
   guard:["guards: ceiling "+x.ceiling.toFixed(1)+"% · spread "+x.spread.toFixed(1)+"¢ · feed "+feedAge+"s · gates "+x.gates.filter(g=>g.pass).length+"/3 · "+(x.paper?"PAPER TRADE":"NO TRADE sit-out"),x.paper?40:-40],
   ui:["live surface in Titan UI · "+x.call+" "+x.leader.toFixed(1)+"% · flip "+x.flipRisk.toFixed(1)+"% · record "+rec.wins+"–"+rec.losses,0],
   learn:["covered in Learn / Record panels · current "+x.call+" "+x.leader.toFixed(1)+"% · paper only, no guaranteed calls",0],
-  product:["live surface: public record "+rec.wins+"–"+rec.losses+" · export evidence · offline shell titan-v6 · tiers preview UI",0],
-  baseline:["shadow baseline vs Titan "+x.call+" "+x.leader.toFixed(1)+"% · graded n="+rows.length+" · never moves call",0]};
+  product:["live surface: public record "+rec.wins+"–"+rec.losses+" · export evidence · offline shell titan-v7 · tiers preview UI",0],
+  baseline:["shadow baseline vs Titan "+x.call+" "+x.leader.toFixed(1)+"% · graded n="+rows.length+" · never moves call",0],
+  baseRate:[rows.length>=5?"base rate UP "+upBase.toFixed(1)+"% (n="+rows.length+") · "+x.call+" calls won "+(condWin==null?"—":condWin.toFixed(1)+"%")+" (n="+condSide.length+")":"base rate collecting n="+rows.length+"/5 graded",
+   rows.length>=5&&upBase!=null?(upBase-50)*1.2:0,rows.length>=5?"live":"shadow"],
+  bayesian:["intra-window posterior "+bayesPath+" · flip "+x.flipRisk.toFixed(1)+"%",clamp(probVel*3,-60,60)],
+  residual:[rows.length>=5?"Titan−market residual "+(residual>=0?"+":"")+residual.toFixed(1)+" pts avg (n="+rows.length+") · ΔBrier "+(edge.delta==null?"—":(edge.delta>=0?"+":"")+edge.delta.toFixed(3)):"residual collecting n="+rows.length+"/5 graded",
+   edge.delta==null?0:clamp(edge.delta*500,-70,70),rows.length>=5?"live":"shadow"],
+  outlier:["jump candles ≥$25 (30m): "+jumps+" · max gap $"+Math.round(maxGap)+" · wick share "+wick.toFixed(0)+"%",clamp(30-jumps*15,-60,60)],
+  multiHorizon:["horizon stack "+horizons+" · cone "+money0(x.coneLow)+"–"+money0(x.coneHigh),(x.ens==null?0:(x.ens-50)*1.2)],
+  toxicity:["flow toxicity (signed-volume share) "+(toxicity*100).toFixed(0)+"% · OBV(15m) "+obv.toFixed(1)+" · buyers "+x.buyers.toFixed(1)+"%",(x.buyers-50)*1.6],
+  crossSource:[venueVals.length>=2?"cross-source "+venueVals.map(v=>v[0]+" "+money0(v[1])).join(" · ")+" · dispersion $"+Math.round(venueDisp):"cross-source collecting venues ("+venueVals.length+"/2)",
+   venueDisp==null?0:clamp(40-venueDisp,-60,60),venueVals.length>=2?"live":"shadow"],
+  carry:[carryE?"carry via "+carryE.label+": "+carryE.detail:"carry collecting — funding/basis feeds unavailable",
+   carryE?carryE.lean:0,carryE?"live":"shadow"],
+  moon:["moon age "+moonAge.toFixed(1)+"d · illumination "+(moonIllum*100).toFixed(0)+"% · context only, weight 0, no predictive claim",0],
+  recordAnalytics:[rows.length>=5?"NO TRADE would-be $5 "+signedMoney(wouldBe)+" (n="+noTradeRows.length+") · accuracy by confidence "+bucketsAcc+
+    " · early "+accOf(early)+" vs late "+accOf(late)+" · win leader "+avgLeader(winRows)+" vs loss "+avgLeader(lossRows)+
+    " · avg ask win "+avgAsk(winRows)+" / loss "+avgAsk(lossRows)+" · best streak "+bestStreak+
+    " · avg spread "+avgSpreadRec+"¢ · pending "+rec.pending:"record analytics collecting n="+rows.length+"/5 graded · pending "+rec.pending,
+   rows.length>=5?clamp(wouldBe*2,-50,50):0,rows.length>=5?"live":"shadow"],
+  riskMath:["win rate "+(rows.length?Math.round(rec.wins/Math.max(rows.length,1)*100)+"% (n="+rows.length+")":"collecting")+
+    " · paper book "+signedMoney(rec.pnl)+" · drawdown $"+drawdown.toFixed(2)+" · max gap $"+Math.round(maxGap)+
+    " · Kelly "+(kelly*100).toFixed(1)+"% · readiness "+(rows.length>=100&&edge.delta>0?"review size":"not ready — evidence first")+
+    " · partial-exit EV "+(x.edge>=0?"+":"")+x.edge.toFixed(1)+"¢",clamp(rec.pnl*3-drawdown*5,-70,70)],
+  alertMath:["ADX "+adx.toFixed(0)+" · stochastic "+stoch.toFixed(0)+"% · shadow lean "+(shadowLeanNow==null?"unavailable":(shadowLeanNow>=50?"UP ":"DOWN ")+Math.max(shadowLeanNow,100-shadowLeanNow).toFixed(1)+"%")+
+    " vs Titan "+x.call+" "+x.leader.toFixed(1)+"% · feeds "+shadowLive+"/"+shadowTotal+" live · "+x.minsLeft.toFixed(1)+" min left · session "+sessionName,
+    dir*clamp(adx-20,-40,60)],
+  coreMath:["verdict: "+x.call+" "+x.leader.toFixed(1)+"% · sync "+x.sync+"% · flip "+x.flipRisk.toFixed(1)+"% · prob path "+bayesPath+
+    " · ADX "+adx.toFixed(0)+" · stochastic "+stoch.toFixed(0)+"% · session "+sessionName+" · feeds "+shadowLive+"/"+shadowTotal,
+    dir*x.sync*.6]};
  S._derivedCache={key,families:F};return F}
 const DERIVED_KEYWORDS=[
+ [/base rate|conditional prior|myth testing|superstition/, "baseRate"],
+ [/bayesian|intra-window updater/, "bayesian"],
+ [/market residual|residual model/, "residual"],
+ [/outlier tick|jump print/, "outlier"],
+ [/multi-horizon|probability stack/, "multiHorizon"],
+ [/flow toxicity|toxicity score/, "toxicity"],
+ [/cross-source|price arbiter|quote currency/, "crossSource"],
+ [/carry shift|carry /, "carry"],
+ [/moon phase/, "moon"],
+ [/missed window|p&l waterfall|no trade value|checkpoint confirmation|early call vs late|win quality|lucky win|bad beat|decision reason|accuracy by confidence|entry versus close|hall of fame|trophy shelf|depth evaporation|dropped window|promotion evidence|favorite-longshot/, "recordAnalytics"],
+ [/win rate reality|partial profit|runway|gap risk|readiness gate|partial exit|size-up/, "riskMath"],
+ [/trend strength surge|shadow book divergence|daily risk summary|escalation ladder|false-alarm|break reminder|maintenance heads-up/, "alertMath"],
+ [/probability river|conflict court|node storm|silent node|truth filter|crowd trap|contrarian spark|verdict one-line|compass|beacon|calm before|front line|shockwave|overdrive|blackout|core temp|pressure dome|fault line|aftershock|tide chart/, "coreMath"],
+ [/feature ablation|pre-mortem|explanation generator|purged cross|book resilience/, "sync"],
+ [/exit rule lab/, "price"],
+ [/time-decay|decay weighter/, "timing"],
+ [/adx|stochastic|obv/, "alertMath"],
  [/calibration|temperature scaling|reliability|bucket|ece|confidence autopsy/, "calibration"],
  [/analog|ghost|nearest window/, "analog"],
  [/edge proof|brier|log loss|market-implied edge|champion|challenger|shadow league|model league|arena|promotion gate|node rank|titan twin/, "edge"],
@@ -1353,13 +1670,13 @@ const DERIVED_KEYWORDS=[
  [/feed|freshness|stale|latency|clock|schema|validator|null-rate|duplicate|outage|reconnect|websocket|rest-vs|sanity|rollover|tradability|input range|label delay|settlement revision|archive|raw tick|sequence gap|trust decay|heartbeat/, "feedHealth"],
  [/alert|warning|ping|notice|digest|milestone|threshold|proximity|crossing|comet/, "alert"],
  [/guard|brake|veto|shield|cap|limit|floor|throttle|pause|lockout|interlock|blocker|quarantine|cooldown|reserve/, "guard"]];
-const UI_LIVE=/probability ladder|price-to-beat|countdown|ask vs max|edge gauge|flip risk|buyer-seller|candle tape|volatility band|break-even|fee impact|record scoreboard|calibration curve|market-implied|spread warning|liquidity depth|momentum arrows|target crosshair|call history|data freshness|paper bankroll|trade\/no-trade|uncertainty range|scenario cards|window progress|reduced-motion|local session|searchable window|data gap|screen-reader|minimal decision|thumb-friendly|landscape command|final-minute|animated|what changed|decision receipt|compare two windows/;
-const LEARN_LIVE=/fifteen-minute|up down contract|probability vs price|reading the ask|max price|no trade discipline|flip risk|buyers vs sellers|calibration explained|brier score|fees eat edge|expected value workshop|coin flip confidence|market-implied|settlement rules|brti approximation|target price|sample size|paper trading safety|guaranteed call|reading a calibration|edge vs accuracy|spread and liquidity|calibration lesson|expected value playground|fee impact simulator|coin flip baseline|guided first window|prediction-or-trade|settlement edge cases/;
-const PRODUCT_LIVE=/public record page|exportable ledger|weekly evidence|monthly transparency|offline record|shareable record|premium preview|daily paper digest|trust and limits|changelog digest/;
+const UI_LIVE=/streak tracker|rolling accuracy|rsi mini|ema stack|vwap distance|support resistance lines|minute-by-minute journal|missed window flags|drawdown badge|reason chips|entry price simulator|position size calculator|risk-per-trade|daily loss limit|session summary|volatility regime tag|macro event timer|funding rate chip|open interest delta|liquidation cluster|whale print feed|order book imbalance|slippage estimator|payout table|probability history|target touch counter|range position slider|candle close projection|time-of-day heatmap|day-of-week grid|correlation ticker|probability ladder|price-to-beat|countdown|ask vs max|edge gauge|flip risk|buyer-seller|candle tape|volatility band|break-even|fee impact|record scoreboard|calibration curve|market-implied|spread warning|liquidity depth|momentum arrows|target crosshair|call history|data freshness|paper bankroll|trade\/no-trade|uncertainty range|scenario cards|window progress|reduced-motion|local session|searchable window|data gap|screen-reader|minimal decision|thumb-friendly|landscape command|final-minute|animated|what changed|decision receipt|compare two windows/;
+const LEARN_LIVE=/rsi in 15|ema trend|volatility without|bankroll protection|position sizing simulator|candle anatomy|support resistance in|momentum vs mean|chop detection|trend exhaustion signals|reversal warning literacy|confirmation checkpoint|journaling your|loss review|streak psychology|overconfidence bias|statistical significance plain|real money readiness|scam bot|order book depth primer|aggressive flow|news shock playbook|economic calendar risk|weekend liquidity|time-of-day pattern|model version history|glossary|risk-reward|paper challenge levels|trading psychology|price chase|outcome bias|variance simulator|drawdown recovery|gambler's fallacy|hindsight bias|limit-order patience|bankroll monte carlo|anchoring bias|partial-fill scenarios|regression-to-the-mean|confirmation bias|hot-hand|correlation illusion|survivorship bias|ruin path|timeframe mismatch|liquidity illusion|slippage scenario|break-even streak|stake-size|market maker role|randomness runs|chart storytelling|one-minute myth|fifteen-minute|up down contract|probability vs price|reading the ask|max price|no trade discipline|flip risk|buyers vs sellers|calibration explained|brier score|fees eat edge|expected value workshop|coin flip confidence|market-implied|settlement rules|brti approximation|target price|sample size|paper trading safety|guaranteed call|reading a calibration|edge vs accuracy|spread and liquidity|calibration lesson|expected value playground|fee impact simulator|coin flip baseline|guided first window|prediction-or-trade|settlement edge cases/;
+const PRODUCT_LIVE=/glossary tooltips|beginner paper challenge|risk basics quiz|backtest sandbox|records export pack|paper portfolio export|achievement badges|personal risk mandate|mistake pattern coach|bug report snapshot|learn-while-you-watch|strategy journal templates|bankroll planner|public record page|exportable ledger|weekly evidence|monthly transparency|offline record|shareable record|premium preview|daily paper digest|trust and limits|changelog digest/;
 function derivedFactor(idea){
  const name=idea.n.toLowerCase(),F=derivedFamilies();
  if(idea.c==="Fun"||idea.c==="Community")return null;
- if(/moon phase|astrology|lucky number|tarot|dice roll|fortune|meme|rooster|fanfare|confetti|pixel art|crystal ball|voice core|whisper|home\/lock widget|icon n|bot switcher|titan os|coach mode|orbit rings|constellation|brainwave|eclipse|supernova|void call|star map|solar wind|pressure dome|fault line|aftershock|tide chart|compass|beacon|blackout|overdrive|path prison|shockwave|prime badge/.test(name))return null;
+ if(/astrology|lucky number|tarot|dice roll|fortune|meme|rooster|fanfare|confetti|pixel art|crystal ball|voice core|whisper|home\/lock widget|icon n|bot switcher|titan os|coach mode|orbit rings|constellation|brainwave|eclipse|supernova|void call|star map|solar wind|pressure dome|fault line|aftershock|tide chart|compass|beacon|blackout|overdrive|path prison|shockwave|prime badge/.test(name))return null;
  if(idea.c==="Core"&&/promo nodes|share core|learn titan|academy|themes|slogan|free delay|pro command/.test(name)){
   const f=F.ui;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  if(idea.c==="UI"){if(!UI_LIVE.test(name))return null;
@@ -1368,7 +1685,7 @@ function derivedFactor(idea){
   const f=F.learn;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  if(idea.c==="Product"){if(!PRODUCT_LIVE.test(name))return null;
   const f=F.product;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
- if(idea.c==="Experimental"&&/always|fomo|patient|martingale|tiny stake|flip-or-hold|second guess|what would you pay|beat the ask/.test(name)){
+ if(idea.c==="Experimental"&&/always|fomo|patient|martingale|tiny stake|flip-or-hold|second guess|what would you pay|beat the ask|mystery window|window draft|signal draft/.test(name)){
   const f=F.baseline;return f?{status:"live",value:f[0],lean:0,weight:0}:null}
  for(const [re,key] of DERIVED_KEYWORDS){if(!re.test(name))continue;
   const f=F[key];if(!f)return null;
@@ -1376,6 +1693,18 @@ function derivedFactor(idea){
   return{status:"live",value:f[0],lean:f[1],weight:Math.min(.5,25/Math.max(idea.r,25))}}
  return null}
 const SH_KEYWORDS=[
+ [/hyperliquid/,"hyperliquid"],
+ [/binance/,"binanceSpot"],
+ [/multi-venue|venue tape/,"venueTape"],
+ [/venue stats|exchange volume share/,"venueStats"],
+ [/okx spot/,"okxSpot"],
+ [/deribit perp|dealer hedging/,"deribitPerp"],
+ [/gold spot|silver|fx |eur\/usd|dollar index approx/,"macroAlt"],
+ [/halving|lightning|block height|chain tvl/,"onchainPlus"],
+ [/large print|trade size|time-and-sales|one-second|large trade clusters/,"tape"],
+ [/depth slope/,"brtiBooks"],
+ [/cancel-to-trade|order queue|book churn/,"kalshiDepth"],
+ [/headline velocity|crowd contrarian/,"sentiment"],
  [/polymarket|prediction market/,"polymarket"],
  [/liquidation|liq |heatmap/,"okxPerp"],
  [/funding/,"okxPerp"],
@@ -1402,7 +1731,7 @@ const SH_KEYWORDS=[
  [/bybit/,"bybitPerp"],
  [/okx|perp/,"okxPerp"],
  [/data feed|node map|feed health|feed/,"brtiBooks"]];
-const EXTERNAL_FEED=/polymarket|liquidation|funding|open interest|long.short|long\/short|gamma|max pain|skew|dvol|options|put.call|dxy|dollar index|yield|treasury|nasdaq|s&p|equit|gold|oil|macro|calendar|cpi|fomc|dominance|ethereum|\beth\b|fear|greed|social|reddit|trending|headline|news|mempool|active address|mvrv|sopr|mining|hashrate|hashprice|miner|stablecoin|etf|exchange (in|out)flow|netflow|exchange flow|lmax|google trends|borrow|bybit|okx|perp|basis|cme|cot|term structure|peg deviation|holder supply|kalshi.*(book|depth|trade|tape)|book depth|constituent|brti|cvd|footprint|whale|sweep|tape/;
+const EXTERNAL_FEED=/hyperliquid|binance|large print|trade size|depth slope|time-and-sales|one-second|order queue|cancel-to-trade|headline velocity|crowd contrarian|dealer hedging|halving|lightning|block height|polymarket|liquidation|funding|open interest|long.short|long\/short|gamma|max pain|skew|dvol|options|put.call|dxy|dollar index|yield|treasury|nasdaq|s&p|equit|gold|oil|macro|calendar|cpi|fomc|dominance|ethereum|\beth\b|fear|greed|social|reddit|trending|headline|news|mempool|active address|mvrv|sopr|mining|hashrate|hashprice|miner|stablecoin|etf|exchange (in|out)flow|netflow|exchange flow|lmax|google trends|borrow|bybit|okx|perp|basis|cme|cot|term structure|peg deviation|holder supply|kalshi.*(book|depth|trade|tape)|book depth|constituent|brti|cvd|footprint|whale|sweep|tape/;
 function shBrainFactor(idea){
  const name=idea.n.toLowerCase();
  if(["UI","Fun","Community","Learn","Product"].includes(idea.c))return derivedFactor(idea);
