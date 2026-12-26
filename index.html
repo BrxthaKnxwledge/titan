@@ -135,6 +135,22 @@ body.v8-alarm.alarm-on{box-shadow:inset 0 0 0 4px var(--down)}
 .v8panel{font-size:var(--v8fs,14px)}.v8panel p{color:var(--dim)}
 .v8grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media print{nav,#ptr,#awakens,.recordbtn,button{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}.wrap{max-width:none;padding-bottom:0}}
+.v9action{margin-top:12px;border:1px solid var(--border);border-left:3px solid var(--arc);border-radius:10px;padding:10px 12px;font-size:14px;background:var(--stone)}
+.v9action b{font-family:Cinzel,serif;letter-spacing:.08em;color:var(--arc)}
+.v9card{padding:16px;margin-top:12px}.v9card h2{margin:0}
+.v9sub{font-size:11px;color:var(--dim);margin:2px 0 10px}
+.v9row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--border);font-size:13px}
+.v9row .k{color:var(--dim)}.v9row .v{font-weight:700;text-align:right}
+.v9big{font-family:Cinzel,serif;font-weight:900;font-size:22px;color:var(--arc)}
+.v9beat{list-style:none;margin:6px 0 0;padding:0;font-size:12px;color:var(--dim)}
+.v9beat li{padding:4px 0;border-top:1px dashed var(--border);display:flex;justify-content:space-between;gap:10px}
+.v9prog{height:10px;background:var(--stone);border-radius:999px;overflow:hidden;margin-top:6px}
+.v9prog i{display:block;height:100%;background:var(--arc);transition:width .6s}
+.v9mtf{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;text-align:center}
+.v9tf{border-radius:8px;background:var(--stone);padding:7px 2px;font-size:11px;color:var(--dim)}
+.v9tf b{display:block;font-family:Cinzel,serif;font-size:12px;color:var(--text)}
+.v9tf .up{color:var(--up);font-weight:700}.v9tf .down{color:var(--down);font-weight:700}
+.v9ohlc{font-size:12px;color:var(--dim);margin:6px 0 2px}.v9ohlc b{color:var(--text)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}body::before{display:none}}
 </style></head><body>
 <div id="ptr" aria-hidden="true"><div class="ring"><div class="core"></div></div></div>
@@ -179,9 +195,28 @@ body.v8-alarm.alarm-on{box-shadow:inset 0 0 0 4px var(--down)}
 <div><div class="label">Max price</div><div class="val max" id="maxVal">—</div></div>
 </div>
 <ul class="gates" id="gates"></ul>
+<div class="v9action" id="v9Action">Gatekeeper action — waiting for live ask vs fair…</div>
 </div>
-<div class="card chart-card"><h2>CHART · LAST 60 MIN</h2><div id="chartBox"></div>
+<div class="card v9card" id="v9Card"><h2>SETTLEMENT LOCK · SHADOW</h2>
+<div class="v9sub">Display only · shadow weight 0 · never moves Titan %, PAPER/NO TRADE, or the record. Paper only.</div>
+<div id="v9Res"><div class="v9row"><span class="k">Resolution probability</span><span class="v">waiting…</span></div></div>
+<div id="v9Conf"></div>
+<div id="v9Lock"></div>
+<div id="v9Beat"></div>
+<div id="v9Sigma"></div>
+<h2 style="margin-top:14px">TELEMETRY · KALSHI MARKET</h2>
+<div class="v9sub">Read from the market payload already fetched. Missing field = unavailable, never invented. Direct Kalshi reads can be CORS-blocked in the browser; the market proxy is the honest path used here.</div>
+<div id="v9Tele"><div class="v9row"><span class="k">Telemetry</span><span class="v">waiting…</span></div></div>
+</div>
+<div class="card chart-card"><h2>CHART · LAST 60 MIN</h2><div class="v9ohlc" id="v9Ohlc">OHLC waiting on candles…</div><div id="chartBox"></div>
 <div class="footnote" id="crosshairOut">Tap/drag chart: synced crosshair shows candle close vs target.</div><div class="footnote">*Coinbase spot approximation. Settlement is CF Benchmarks BRTI average — graded on Kalshi's official result only.</div></div>
+<div class="card v9card" id="v9Intel"><h2>CHART INTEL · SHADOW</h2>
+<div class="v9sub">Own-built from the 60 fetched 1-minute candles · shadow weight 0 · paper only. Higher timeframes are resampled from that hour — thin history is labeled, never invented.</div>
+<div id="v9Mtf"></div>
+<div id="v9Levels"></div>
+<div id="v9Vol"></div>
+<div id="v9Paper"></div>
+</div>
 <div class="statrow">
 <div class="card stat"><div class="label">Record</div><div class="val" id="statRecord">0–0</div></div>
 <div class="card stat"><div class="label">$5 paper book</div><div class="val" id="statBook">+$0.00</div></div>
@@ -362,7 +397,12 @@ mkt:null,target:null,spot:null,venues:{},candles:[],flow:null,funding:null,oi:nu
 probHist:[],tierPreview:localStorage.getItem("titanTierPreview")||"Pro",
 serverUrl:localStorage.getItem("titanServerRecordUrl")||"",serverRecord:null,serverStatus:"",lastServerPoll:0};
 function feed(n,ok){S.feeds[n]={ok:!!ok,at:Date.now()}}
-async function getJSON(url,ms=7000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getJSON(url,ms=7000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms),t0=performance.now();
+try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}
+finally{clearTimeout(t);const dt=Math.round(performance.now()-t0);S._fetchMs=S._fetchMs||{};
+ if(String(url).includes("/markets"))S._fetchMs.kalshi=dt;
+ else if(String(url).includes("coinbase")&&String(url).includes("ticker"))S._fetchMs.spot=dt;
+ S._fetchMs.last=dt}}
 async function pollMarket(){try{const d=await getJSON("https://orb-market-proxy.marquezmcd1.workers.dev/markets"),now=Date.now();
 const ms=(d.markets||[]).filter(m=>{const fs=parseFloat(m.floor_strike),o=Date.parse(m.open_time),cl=Date.parse(m.close_time);return isFinite(fs)&&fs>0&&o<=now&&now<cl}).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
 S.mkt=ms[0]||null;S.target=S.mkt?parseFloat(S.mkt.floor_strike):null;feed("Kalshi book",!!S.mkt);if(S.mkt)S.error=""}catch(e){S.mkt=null;S.target=null;feed("Kalshi book",false);S.error="exact Kalshi target unavailable"}}
@@ -677,7 +717,7 @@ function renderCore(){const x=S.state,rec=recordStats();
 $("statRecord").textContent=rec.wins+"–"+rec.losses;$("statBook").textContent=signedMoney(rec.pnl);
 $("statBook").style.color=rec.pnl<0?"var(--down)":rec.pnl>0?"var(--up)":"";
 const _live=IDEAS.filter(i=>i._status==="live").length;$("statBrain").textContent=IDEAS.slice(0,50).filter(i=>i._status==="live").length+"/50 faces live · "+_live+" live · "+(1000-_live)+" awaiting";
-if(!x){$("call").textContent="WAIT";$("subProb").textContent="TITAN AWAKENS…";return}
+if(!x){$("call").textContent="WAIT";$("subProb").textContent="TITAN AWAKENS…";renderV9();return}
 const a=Math.PI*(1-x.probUp/100),nx=110+78*Math.cos(a),ny=105-78*Math.sin(a);
 $("needle").setAttribute("x2",nx.toFixed(1));$("needle").setAttribute("y2",ny.toFixed(1));
 $("call").textContent=x.call+" "+x.leader.toFixed(1)+"%";$("call").className="call "+x.call.toLowerCase();
@@ -689,14 +729,30 @@ $("tileFlip").textContent=x.flipRisk.toFixed(1)+"%";$("tileSync").textContent=x.
 $("buyersLabel").textContent="Buyers "+x.buyers.toFixed(1)+"%";$("sellersLabel").textContent="Sellers "+(100-x.buyers).toFixed(1)+"%";$("flowFill").style.width=x.buyers+"%";
 $("askLabel").textContent="Ask ("+x.call+")";$("askVal").textContent=x.askCents.toFixed(1)+"¢";$("fairVal").textContent=x.fairCents.toFixed(1)+"¢";$("maxVal").textContent=x.maxCents+"¢";
 $("gates").innerHTML=x.gates.map(g=>"<li><span>"+(g.pass?"✅":"⛔")+"</span><span><b>"+g.name+"</b> <span class='dim'>— "+g.detail+"</span></span></li>").join("");
-renderChart()}
+renderV9();renderChart()}
 function renderChart(){const x=S.state,c=S.candles;if(!x||c.length<2){$("chartBox").innerHTML='<p style="font-size:14px;color:var(--dim)">Chart waiting on candle feed…</p>';return}
-const W=360,H=150,reserve=52,vals=c.map(v=>v.c).concat([x.target,x.coneLow,x.coneHigh]),lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.12+1;
-const px=i=>i/(c.length-1)*(W-reserve),py=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
+const W=360,H=150,reserve=52,volH=22,priceH=H-volH-6;
+const lv=typeof v9Levels==="function"?v9Levels(x):null;
+const mk=typeof v9PaperMarker==="function"?v9PaperMarker(x,false):null;
+let vals=c.map(v=>v.c).concat([x.target,x.coneLow,x.coneHigh]);
+if(lv)vals=vals.concat([lv.resAbove,lv.supBelow,lv.poc,lv.pivots?lv.pivots.P:null].filter(v=>v!=null&&isFinite(v)));
+if(mk)vals=vals.concat([mk.tp,mk.sl,mk.entry]);
+const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.1+1;
+const px=i=>i/(c.length-1)*(W-reserve),py=v=>priceH-((v-lo+pad)/(hi-lo+2*pad))*priceH;
 const pts=c.map((v,i)=>px(i).toFixed(1)+","+py(v.c).toFixed(1)).join(" "),lastX=px(c.length-1),lastY=py(c[c.length-1].c);
+const vmax=Math.max(...c.map(v=>v.v),.0001),bw=Math.max(1,(W-reserve)/c.length-1);
+const vavg=c.slice(-21,-1).reduce((a,v)=>a+v.v,0)/Math.max(1,Math.min(20,c.length-1));
+const bars=c.map((v,i)=>{const bh=Math.max(1,v.v/vmax*volH),spike=vavg>0&&v.v>2*vavg;
+ return '<rect x="'+px(i).toFixed(1)+'" y="'+(H-bh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+(spike?"#59d7ff":v.c>=v.o?"#3fae6a":"#ff5a47")+'" opacity="'+(spike?".95":".45")+'"/>'}).join("");
+const band=(v,col,label,dash)=>v==null||!isFinite(v)?"":
+ '<line x1="0" x2="'+(W-reserve)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="'+(dash||"2 3")+'" opacity=".8"/>'+
+ '<text x="2" y="'+(py(v)-2)+'" fill="'+col+'" font-size="9" font-weight="700">'+label+" "+money0(v)+"</text>";
 $("chartBox").innerHTML='<svg class="chart" viewBox="0 0 360 150"><polygon points="'+lastX+','+lastY+' '+(W-4)+','+py(x.coneHigh)+' '+(W-4)+','+py(x.coneLow)+'" fill="#59d7ff" opacity=".14"/>'+
+(lv?band(lv.resAbove,"#ff5a47","R")+band(lv.supBelow,"#3fae6a","S")+band(lv.poc,"#c792ff","POC")+band(lv.pivots?lv.pivots.P:null,"#8fa3bd","PIVOT"):"")+
+(mk?band(mk.tp,"#3fae6a","TP","6 3")+band(mk.sl,"#ff5a47","SL","6 3")+band(mk.entry,"#e8eef7","PAPER ENTRY","1 2"):"")+
 '<line x1="0" x2="'+W+'" y1="'+py(x.target)+'" y2="'+py(x.target)+'" stroke="#59d7ff" stroke-width="1.5" stroke-dasharray="5 4"/>'+
 '<text x="'+(W-4)+'" y="'+(py(x.target)-4)+'" fill="#59d7ff" font-size="10" font-weight="700" text-anchor="end">TARGET '+money0(x.target)+'</text>'+
+bars+
 '<polyline points="'+pts+'" fill="none" stroke="#e8eef7" stroke-width="2"/><circle cx="'+lastX+'" cy="'+lastY+'" r="3.5" fill="#59d7ff"/>'+
 '<text x="'+(W-4)+'" y="'+(H-4)+'" fill="#8fa3bd" font-size="10" text-anchor="end">fcst '+money0(x.forecast)+'</text></svg>'}
 function renderRadar(){$("pillGrid").innerHTML=PILLS.map((p,i)=>'<button class="pillcard '+(i===S.pill?"selected":"")+'" data-pill="'+i+'">'+miniGauge(pillLean(p))+'<div class="name">'+p.name+'</div><div class="plain">'+p.plain+'</div></button>').join("");
@@ -2091,6 +2147,254 @@ function renderV8(){
  const _panel=$("v8Surfaces");if(_panel)_panel._homeNext=_panel.nextElementSibling;
  v8ApplyPrefs();
 })();
+
+/* ===== v9 display steals (owner-approved 2026-12-26): settlement-lock
+   resolution probability, three-line confidence, locked initial call,
+   ON TRACK heartbeat, plain Gatekeeper action language, telemetry,
+   1-minute sigma. ALL shadow/display, weight 0: nothing here moves
+   Titan %, PAPER/NO TRADE, forecast, gates, or the record. Paper only.
+   Resolution/heartbeat percentages are capped 0.5–99.5, never 100/0. */
+const v9Cap=p=>clamp(p,.5,99.5);
+const v9Pct=p=>p==null||!isFinite(p)?"unavailable":v9Cap(p).toFixed(1)+"%";
+const v9Esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function v9Row(k,v){return '<div class="v9row"><span class="k">'+k+'</span><span class="v">'+v+"</span></div>"}
+function v9Sigma1(){const v=volPerMin();return v!=null&&isFinite(v)&&v>0?v:null}
+function v9Resolution(x){
+ const vol=v9Sigma1();if(vol==null)return null;
+ const secsLeft=Math.max(0,(x.close-Date.now())/1000),d=x.spot-x.target;
+ /* Effective sigma of the final-60s BRTI average (Brownian approx):
+    before the last minute, Var(avg)=vol^2*(t_until_avg + 1/3) minutes;
+    inside it, elapsed prints are approximated at current spot and only
+    the remaining weight (secs/60) can still move the average. */
+ let varAvg;
+ if(secsLeft>60)varAvg=vol*vol*((secsLeft-60)/60+1/3);
+ else{const w=secsLeft/60;varAvg=w*w*vol*vol*(secsLeft/60)/3}
+ const sigEff=Math.max(Math.sqrt(varAvg),.01);
+ const pUp=v9Cap(normCdf(d/sigEff)*100);
+ const lock=x.call==="UP"?pUp:100-pUp;
+ /* Target-touch before close (reflection principle), also capped. */
+ const sigTouch=Math.max(vol*Math.sqrt(Math.max(secsLeft,1)/60),.01);
+ const touch=v9Cap(2*normCdf(-Math.abs(d)/sigTouch)*100);
+ return{pUp,lock:v9Cap(lock),complement:v9Cap(100-lock),touch,noTouch:v9Cap(100-touch),
+  secsLeft,sigEff,dist:d,vol}}
+function v9LockGet(x){
+ const key="titanV9Lock:"+x.ticker;let lock=null;
+ try{lock=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
+ if(!lock||lock.ticker!==x.ticker){
+  lock={ticker:x.ticker,at:Date.now(),minuteIn:+x.minuteIn.toFixed(2),call:x.call,
+   leader:+x.leader.toFixed(1),probUp:+x.probUp.toFixed(1)};
+  try{localStorage.setItem(key,JSON.stringify(lock));
+   /* prune past-window locks so device storage stays bounded */
+   const dead=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+    if(k&&k.startsWith("titanV9Lock:")&&k!==key)dead.push(k)}
+   dead.forEach(k=>localStorage.removeItem(k))}catch(e){}}
+ return lock}
+function v9ActionText(x){
+ const ask=x.askCents.toFixed(1)+"¢",fair=x.fairCents.toFixed(1)+"¢";
+ if(x.paper)return"<b>PAPER</b> — ask "+ask+" vs fair "+fair+", edge after fees +"+x.edge.toFixed(1)+"¢ and all gates pass. Paper only, sized by the $5 book.";
+ if(x.leader<55)return"<b>WAIT</b> — lean is only "+x.leader.toFixed(1)+"% (near coin flip); a good price cannot fix a weak read. Ask "+ask+" vs fair "+fair+".";
+ if(x.askCents>=x.fairCents)return"<b>HOLD</b> — already priced in, ask "+ask+" vs fair "+fair+", don't chase. Call stands; price refuses the trade.";
+ if(!x.gates[0].pass||!x.gates[1].pass)return"<b>HOLD</b> — thin edge, ask "+ask+" vs fair "+fair+"; need ask ≤ max "+x.maxCents+"¢ after fees, don't chase.";
+ if(!x.gates[2].pass)return"<b>HOLD</b> — feeds/spread not clean ("+v9Esc(x.gates[2].detail)+"). Call stands; no paper trade on stale data.";
+ return"<b>HOLD</b> — Gatekeeper refuses: ask "+ask+" vs fair "+fair+". NO TRADE ≠ no prediction."}
+function v9BeatPush(x,res){
+ if(document.hidden)return; /* heartbeat pauses while hidden */
+ const now=Date.now();
+ if(!S._v9Beat||S._v9BeatTicker!==x.ticker){S._v9Beat=[];S._v9BeatTicker=x.ticker;S._v9BeatAt=0}
+ if(now-(S._v9BeatAt||0)<10000&&S._v9Beat.length)return;
+ S._v9BeatAt=now;
+ const secsLeft=Math.max(0,Math.floor((x.close-now)/1000));
+ S._v9Beat.unshift({at:now,diff:x.spot-x.target,secsLeft,call:x.call,
+  sidePct:v9Cap(x.leader),lockPct:res?res.lock:null,
+  onTrack:(x.call==="UP"&&x.spot>=x.target)||(x.call==="DOWN"&&x.spot<x.target)});
+ S._v9Beat=S._v9Beat.slice(0,6)}
+function v9Field(names){const m=S.mkt||{};for(const n of names){const v=parseFloat(m[n]);if(isFinite(v))return v}return null}
+function v9Cents(v){return v==null?"unavailable":(v*100).toFixed(1)+"¢"}
+function v9Num(v){return v==null?"unavailable":Math.round(v).toLocaleString()}
+function renderV9(){
+ const x=S.state,act=$("v9Action"),resEl=$("v9Res"),confEl=$("v9Conf"),
+  lockEl=$("v9Lock"),beatEl=$("v9Beat"),sigEl=$("v9Sigma"),teleEl=$("v9Tele");
+ if(!resEl)return;
+ if(!x){if(act)act.textContent="Gatekeeper action — waiting for exact Kalshi target + live spot. No call invented.";
+  resEl.innerHTML=v9Row("Resolution probability (shadow)","unavailable — waiting for live window");
+  if(confEl)confEl.innerHTML="";if(lockEl)lockEl.innerHTML="";
+  if(beatEl)beatEl.innerHTML="";if(sigEl)sigEl.innerHTML="";
+  if(teleEl)teleEl.innerHTML=v9Row("Telemetry","unavailable — no market payload yet");
+  renderV9Chart(null);return}
+ if(act)act.innerHTML=v9ActionText(x);
+ renderV9Chart(x);
+ const res=v9Resolution(x);
+ /* 1 · Resolution probability (shadow, capped, never 100/0) */
+ resEl.innerHTML=res?
+  v9Row("Resolution lock · "+x.call+" settles (shadow)",'<span class="v9big">'+v9Pct(res.lock)+"</span>")+
+  v9Row("Complement · "+(x.call==="UP"?"DOWN":"UP")+" settles",v9Pct(res.complement))+
+  v9Row("Target-touch before close / no-touch",v9Pct(res.touch)+" / "+v9Pct(res.noTouch))+
+  '<div class="v9sub">Settlement-lock from spot−target '+(res.dist>=0?"+$":"−$")+Math.abs(Math.round(res.dist))+
+  ", 1-min σ $"+Math.round(res.vol)+", "+Math.floor(res.secsLeft/60)+":"+String(Math.floor(res.secsLeft%60)).padStart(2,"0")+
+  " left, incl. final-60s BRTI averaging (σ_eff $"+Math.round(res.sigEff)+"). Capped 0.5–99.5%, never certain. Shadow, weight 0.</div>"
+  :v9Row("Resolution probability (shadow)","unavailable — no candle volatility yet, never invented");
+ /* 2 · Three-line confidence, formula disclosed, no edge claimed from blend */
+ const blendTip="Blended = existing Titan read: ceiling-capped 70% model + 30% market. The blend alone proves no edge; edge is ask vs fair after fees.";
+ confEl.innerHTML=
+  v9Row("Model · market-blind (UP)",x.independent.toFixed(1)+"%")+
+  v9Row("Market implied (UP)",x.marketProbUp.toFixed(1)+"%")+
+  v9Row("Blended · Titan shown (UP)",x.probUp.toFixed(1)+"%")+
+  '<div class="v9sub" title="'+blendTip+'">'+blendTip+"</div>";
+ /* 3 · Locked initial call (device-local, immutable this window) */
+ const lock=v9LockGet(x),held=Math.max(0,Math.floor((Date.now()-lock.at)/1000));
+ const lockTime=new Date(lock.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+ lockEl.innerHTML=
+  v9Row("Locked initial call · device-local",lock.call+" "+lock.leader.toFixed(1)+"% · "+lockTime+" "+tzName()+" · minute "+(Math.floor(lock.minuteIn)+1))+
+  v9Row("Live read vs lock",x.call+" "+x.leader.toFixed(1)+"% ("+(x.leader-lock.leader>=0?"+":"")+(x.leader-lock.leader).toFixed(1)+" pts) · held "+Math.floor(held/60)+":"+String(held%60).padStart(2,"0"))+
+  '<div class="v9sub">First lock on this device this window (localStorage, keyed by ticker); immutable — later reads never rewrite it.</div>';
+ /* 4 · ON TRACK heartbeat ~every 10s while visible */
+ v9BeatPush(x,res);
+ const beat=S._v9Beat||[],head=beat[0];
+ beatEl.innerHTML=v9Row("Heartbeat · "+(head?(head.onTrack?"ON TRACK":"AT RISK"):"—"),
+   head?x.call+" side "+v9Pct(head.sidePct)+(head.lockPct!=null?" · lock "+v9Pct(head.lockPct):""):"waiting")+
+  '<ul class="v9beat">'+beat.map(b=>"<li><span>"+
+   new Date(b.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"})+
+   " · spot−target "+(b.diff>=0?"+$":"−$")+Math.abs(Math.round(b.diff))+"</span><span>"+
+   Math.floor(b.secsLeft/60)+":"+String(b.secsLeft%60).padStart(2,"0")+" left · "+b.call+" "+v9Pct(b.sidePct)+
+   " · "+(b.onTrack?"ON TRACK":"AT RISK")+"</span></li>").join("")+"</ul>"+
+  '<div class="v9sub">Heartbeat every ~10s while visible; pauses when the tab is hidden.</div>';
+ /* 7 · 1-minute sigma in $ (estimate, unavailable without candles) */
+ const vol=v9Sigma1();
+ sigEl.innerHTML=v9Row("1-min σ (estimate)",
+   vol==null?"unavailable — need 6+ candles, never invented"
+   :"$"+Math.round(vol)+" / min · σ to close ≈ $"+Math.round(vol*Math.sqrt(Math.max(x.minsLeft,.1))))+
+  '<div class="v9sub">RMS of 1-min log returns over fetched Coinbase candles × spot. Estimate only; settlement is BRTI.</div>';
+ /* 6 · Telemetry from market fields already fetched */
+ const prog=clamp(x.minuteIn/15*100,0,100),fm=S._fetchMs||{};
+ teleEl.innerHTML=
+  v9Row("Kalshi volume",v9Num(v9Field(["volume_fp","volume"])))+
+  v9Row("Open interest",v9Num(v9Field(["open_interest_fp","open_interest"])))+
+  v9Row("YES bid / ask",v9Cents(v9Field(["yes_bid_dollars"]))+" / "+v9Cents(v9Field(["yes_ask_dollars"])))+
+  v9Row("NO bid / ask",v9Cents(v9Field(["no_bid_dollars"]))+" / "+v9Cents(v9Field(["no_ask_dollars"])))+
+  v9Row("Last price (YES)",v9Cents(v9Field(["last_price_dollars"])))+
+  v9Row("Fetch latency · Kalshi / spot",(fm.kalshi!=null?fm.kalshi+" ms":"unavailable")+" / "+(fm.spot!=null?fm.spot+" ms":"unavailable"))+
+  v9Row("Window progress","minute "+Math.max(1,Math.floor(x.minuteIn)+1)+" of 15 · "+prog.toFixed(0)+"%")+
+  '<div class="v9prog" role="progressbar" aria-valuenow="'+Math.round(prog)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+prog.toFixed(1)+'%"></i></div>'}
+
+/* ===== v9 chart intel (owner-approved 2026-12-26): MTF confluence,
+   own-built swing S/R + volume POC, classic pivots, paper signal
+   markers with TP/SL, volume spike, OHLC header. Own implementation,
+   shadow/display weight 0, paper only, device-local markers that are
+   never repainted. Resampled honestly from the 60 fetched 1m candles. */
+function v9Resample(c,mins){
+ const out=[];let cur=null,key=null;
+ for(const v of c){const k=Math.floor((v.t||0)/(mins*60000));
+  if(k!==key){cur={t:v.t,o:v.o,h:v.h,l:v.l,c:v.c,v:v.v};out.push(cur);key=k}
+  else{cur.h=Math.max(cur.h,v.h);cur.l=Math.min(cur.l,v.l);cur.c=v.c;cur.v+=v.v}}
+ return out}
+function v9MtfData(){
+ const c=S.candles;if(c.length<6)return null;
+ return[1,5,15,30,60].map(mins=>{
+  const bars=v9Resample(c,mins),closes=bars.map(b=>b.c);
+  const rsiN=Math.min(14,closes.length-1);
+  const rsi=rsiN>=3&&typeof rsiOf==="function"?rsiOf(closes,rsiN):null;
+  let trend=null;
+  if(closes.length>=3&&typeof emaOf==="function"){
+   const f=emaOf(closes,Math.min(9,closes.length)),sl=emaOf(closes,Math.min(21,closes.length));
+   trend=f>sl?"up":f<sl?"down":"flat"}
+  const score=(rsi==null?0:rsi>=55?1:rsi<=45?-1:0)+(trend==="up"?1:trend==="down"?-1:0);
+  return{mins,bars:bars.length,rsi,rsiN,trend,score,
+   dir:score>0?"UP":score<0?"DOWN":(rsi==null&&!trend)?null:"FLAT"}})}
+function v9Levels(x){
+ const c=S.candles;if(!x||c.length<10)return null;
+ const hi=Math.max(...c.map(v=>v.h)),lo=Math.min(...c.map(v=>v.l)),range=Math.max(hi-lo,1);
+ const tol=Math.max(5,range*.02),raw=[];
+ for(let i=2;i<c.length-2;i++){
+  if(c[i].h>=c[i-1].h&&c[i].h>=c[i-2].h&&c[i].h>=c[i+1].h&&c[i].h>=c[i+2].h)raw.push({px:c[i].h,kind:"R"});
+  if(c[i].l<=c[i-1].l&&c[i].l<=c[i-2].l&&c[i].l<=c[i+1].l&&c[i].l<=c[i+2].l)raw.push({px:c[i].l,kind:"S"})}
+ const levels=[];
+ for(const r of raw.sort((a,b)=>a.px-b.px)){
+  const hit=levels.find(l=>Math.abs(l.px-r.px)<=tol);
+  if(hit){hit.px=(hit.px*hit.n+r.px)/(hit.n+1);hit.n++}
+  else levels.push({px:r.px,kind:r.kind,n:1})}
+ /* Volume POC: volume-by-price bins over fetched candles. */
+ const binW=Math.max(5,range/24),bins=new Map();
+ for(const v of c){const tp=(v.h+v.l+v.c)/3,k=Math.floor((tp-lo)/binW);
+  bins.set(k,(bins.get(k)||0)+v.v)}
+ let poc=null,best=-1;
+ for(const[k,vol]of bins)if(vol>best){best=vol;poc=lo+(k+.5)*binW}
+ /* Classic pivots from prior 30m OHLC (only 60m fetched — labeled). */
+ const prior=c.slice(0,Math.max(10,c.length-30));
+ const pH=Math.max(...prior.map(v=>v.h)),pL=Math.min(...prior.map(v=>v.l)),pC=prior[prior.length-1].c;
+ const P=(pH+pL+pC)/3;
+ const pivots={P,R1:2*P-pL,S1:2*P-pH,R2:P+(pH-pL),S2:P-(pH-pL)};
+ const near=(ref,above)=>{const cand=levels.filter(l=>above?l.px>ref:l.px<ref)
+   .sort((a,b)=>above?a.px-b.px:b.px-a.px);return cand.length?cand[0].px:null};
+ return{levels,poc,pivots,
+  resAbove:near(x.spot,true),supBelow:near(x.spot,false),
+  resAboveTarget:near(x.target,true),supBelowTarget:near(x.target,false)}}
+function v9PaperMarker(x,create){
+ let rows=[];try{rows=JSON.parse(localStorage.getItem("titanV9PaperMarkers")||"[]")}catch(e){}
+ if(!Array.isArray(rows))rows=[];
+ const hit=x?rows.find(r=>r.ticker===x.ticker):null;
+ if(hit||!create||!x||!x.paper)return hit||null;
+ const dir=x.call==="UP"?1:-1;
+ const sl0=x.spot-dir*x.sigma*.5;
+ const sl=dir>0?(x.target<x.spot?Math.max(x.target,sl0):sl0)
+               :(x.target>x.spot?Math.min(x.target,sl0):sl0);
+ const mk={ticker:x.ticker,at:Date.now(),call:x.call,ask:+x.askCents.toFixed(1),
+  fair:+x.fairCents.toFixed(1),entry:Math.round(x.spot),target:x.target,
+  tp:Math.round(x.spot+dir*x.sigma),sl:Math.round(sl)};
+ rows.push(mk);
+ try{localStorage.setItem("titanV9PaperMarkers",JSON.stringify(rows.slice(-24)))}catch(e){}
+ return mk}
+function v9Dist(v,ref){return v==null?"unavailable":money0(v)+" ("+(v>=ref?"+$":"−$")+Math.abs(Math.round(v-ref))+")"}
+function renderV9Chart(x){
+ const mtfEl=$("v9Mtf"),lvEl=$("v9Levels"),volEl=$("v9Vol"),papEl=$("v9Paper"),ohlcEl=$("v9Ohlc");
+ if(!mtfEl)return;
+ const c=S.candles,last=c[c.length-1];
+ if(ohlcEl)ohlcEl.innerHTML=last?
+  "1m candle <b>O "+money0(last.o)+" · H "+money0(last.h)+" · L "+money0(last.l)+" · C "+money0(last.c)+"</b> · "+
+  ((last.c-last.o)/last.o*100>=0?"+":"")+((last.c-last.o)/last.o*100).toFixed(3)+"%"+
+  (x?" · window spot vs target "+((x.spot-x.target)/x.target*100>=0?"+":"")+((x.spot-x.target)/x.target*100).toFixed(3)+"%":"")
+  :"OHLC unavailable — no candles yet, never invented.";
+ if(!x||c.length<6){mtfEl.innerHTML=v9Row("MTF confluence (shadow)","unavailable — need candles");
+  lvEl.innerHTML="";volEl.innerHTML="";papEl.innerHTML="";return}
+ /* 1 · MTF confluence strip */
+ const mtf=v9MtfData(),avail=mtf.filter(t=>t.dir&&t.dir!=="FLAT");
+ const ups=avail.filter(t=>t.dir==="UP").length,dns=avail.filter(t=>t.dir==="DOWN").length;
+ const agree=avail.length?Math.round(Math.max(ups,dns)/avail.length*100):null;
+ mtfEl.innerHTML='<div class="v9mtf">'+mtf.map(t=>
+  '<div class="v9tf"><b>'+(t.mins===60?"1h":t.mins+"m")+"</b>"+
+  (t.rsi==null?"RSI —":"RSI"+t.rsiN+" "+t.rsi.toFixed(0))+"<br>"+
+  (t.trend?'<span class="'+t.trend+'">EMA '+t.trend+"</span>":"EMA —")+"<br>"+
+  (t.dir?t.dir:"unavailable")+"<br>"+t.bars+" bars</div>").join("")+"</div>"+
+  v9Row("MTF agreement (shadow)",agree==null?"unavailable — thin resampled history"
+   :agree+"% · "+ups+" up / "+dns+" down of "+avail.length+" directional TFs")+
+  '<div class="v9sub">RSI + EMA fast/slow trend per timeframe, resampled from 60×1m. 30m/1h have few bars in one fetched hour — labeled, weight 0.</div>';
+ /* 2+3 · Swing S/R, POC, pivots */
+ const lv=v9Levels(x);
+ lvEl.innerHTML=lv?
+  v9Row("Resistance above spot / support below",v9Dist(lv.resAbove,x.spot)+" / "+v9Dist(lv.supBelow,x.spot))+
+  v9Row("Resistance above target / support below",v9Dist(lv.resAboveTarget,x.target)+" / "+v9Dist(lv.supBelowTarget,x.target))+
+  v9Row("Volume POC (60m)",v9Dist(lv.poc,x.spot))+
+  v9Row("Pivots · prior-30m classic","P "+money0(lv.pivots.P)+" · R1 "+money0(lv.pivots.R1)+" · S1 "+money0(lv.pivots.S1)+" · R2 "+money0(lv.pivots.R2)+" · S2 "+money0(lv.pivots.S2))+
+  '<div class="v9sub">Own-built swing highs/lows (5-candle fractals, clustered) + volume-by-price POC; R/S/POC/pivot bands on chart. Pivots use prior-30m OHLC because only 60m is fetched — not daily pivots.</div>'
+  :v9Row("S/R · POC · pivots (shadow)","unavailable — need 10+ candles");
+ /* 5 · Volume bars + spike */
+ const prior=c.slice(-21,-1),avg=prior.length?prior.reduce((a,v)=>a+v.v,0)/prior.length:0;
+ const ratio=avg>0&&last?last.v/avg:null;
+ volEl.innerHTML=v9Row("Volume · last 1m vs 20m avg",
+   ratio==null?"unavailable":ratio.toFixed(1)+"×"+(ratio>2?" · ⚡ SPIKE >2× avg":""))+
+  '<div class="v9sub">Volume bars under the chart; spike bars glow electric-blue.</div>';
+ /* 4 · Paper signal markers, never repainted, graded vs settlement */
+ const mk=v9PaperMarker(x,true);
+ let rows=[];try{rows=JSON.parse(localStorage.getItem("titanV9PaperMarkers")||"[]")}catch(e){}
+ const rec=recordData();
+ const grade=r=>{const g=rec.find(w=>w.ticker===r.ticker);
+  return!g||!g.result?"pending settlement":g.result===r.call?"✓ "+g.result+" settled":"✗ "+g.result+" settled"};
+ papEl.innerHTML=v9Row("Paper marker · this window",mk?
+   mk.call+" entry "+money0(mk.entry)+" · ask "+mk.ask+"¢ · TP "+money0(mk.tp)+" · SL "+money0(mk.sl)+" · "+grade(mk)
+   :"none — Gatekeeper has not passed a PAPER entry this window")+
+  (rows.length?'<ul class="v9beat">'+rows.slice(-4).reverse().map(r=>"<li><span>"+
+   new Date(r.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" · "+r.call+" @ "+money0(r.entry)+
+   " · TP "+money0(r.tp)+" / SL "+money0(r.sl)+"</span><span>"+grade(r)+"</span></li>").join("")+"</ul>":"")+
+  '<div class="v9sub">Device-local (localStorage), written once per window, never repainted. TP/SL are paper plan lines (±σ / target invalidation), not orders; graded on official settlement only.</div>'}
 
 renderLearn();render();
 setTimeout(()=>$("awakens").classList.add("done"),1100);

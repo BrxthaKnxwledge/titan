@@ -57,7 +57,7 @@ needle / node-flow animations with reduced-motion guard.
   Sync · buyers/sellers · ask/fair/max · PAPER/NO TRADE · record · shadow
   coverage, with copy button. Before minute 5 it is labeled preview.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v8`.
+- Cache: `titan-v9`.
 
 Static differences: GitHub record/factor grades are device-local until a
 server summary feed is published (Space uses server recorder every 15
@@ -119,3 +119,65 @@ before/after; stubbed-live excludes unavailable families incl. cohort):
 offline 646 → 701 live, stubbed-live+record 806 → 847, top-50 faces
 41 → 42 offline and 50/50 when feeds answer. Cache `titan-v8`.
 Phone verification still owner-side.
+
+## v9 — settlement lock + chart intel (2026-12-26)
+
+Owner-approved display additions, all shadow/display weight 0 — none move
+Titan %, PAPER/NO TRADE, forecast, gates, brains, or the record. Paper
+only, exact Kalshi `floor_strike`, local 12-hour times, pull-to-refresh
+and alive ticks preserved. Cache `titan-v9`.
+
+- Resolution probability (shadow): settlement-lock % from spot−target
+  distance, 1-minute sigma and time remaining, including the final-60s
+  BRTI averaging effect (effective sigma shrinks inside the last minute).
+  Capped 0.5–99.5%, never 100/0; complement and target-touch / no-touch
+  chances shown alongside.
+- Three-line confidence: Model (market-blind) / Market implied / Blended,
+  each labeled UP %. Formula disclosed in UI: blended is the existing
+  Titan read, ceiling-capped 70% model + 30% market; the blend alone
+  proves no edge — edge is ask vs fair after fees.
+- Locked initial call: first call seen on this device this window,
+  immutable in localStorage keyed by ticker (device-local, labeled),
+  shown vs the live read with held duration ticking.
+- ON TRACK heartbeat: entry every ~10s while visible (spot−target $,
+  time left, call-side % capped 99.5%, lock %), latest entries listed;
+  pauses when the tab is hidden.
+- Plain Gatekeeper action language: e.g. "HOLD — already priced in, ask
+  X¢ vs fair Y¢, don't chase", thin-edge / weak-lean / stale-feed HOLDs,
+  and PAPER wording when all gates pass. PAPER/NO TRADE logic unchanged.
+- Telemetry panel: Kalshi volume, open interest, YES/NO bid-ask, last
+  price, measured fetch latency (performance.now around the existing
+  market/spot fetches), and a window progress bar — all from the market
+  payload already fetched; missing fields are labeled unavailable, never
+  invented. Direct Kalshi browser reads can be CORS-blocked; the market
+  proxy is the path used.
+- 1-minute sigma in $: RMS of 1-minute log returns over fetched Coinbase
+  candles × spot, labeled an estimate; unavailable without enough
+  candles. Sigma-to-close shown too.
+- MTF confluence strip (shadow): 1m/5m/15m/30m/1h RSI + EMA fast/slow
+  trend + agreement score, own-built and resampled honestly from the 60
+  fetched 1-minute candles; thin higher-timeframe history (30m/1h) is
+  labeled with bar counts / unavailable, never invented.
+- Auto support/resistance: own-built swing highs/lows (5-candle
+  fractals, clustered) plus volume-by-price POC; nearest above/below
+  both spot and target with $ distance; R/S/POC bands drawn on chart.
+- Pivot levels: classic pivots (P/R1/S1/R2/S2) from prior-30-minute OHLC,
+  labeled as such because only 60 minutes of candles are fetched — not
+  daily pivots. Pivot P band on chart.
+- Paper signal markers: first Gatekeeper PAPER entry per window stored
+  device-local (localStorage), never repainted, with TP/SL paper plan
+  lines on the chart (±sigma / target invalidation, not orders), graded
+  pending / ✓ / ✗ against official settlement.
+- Volume bars under the chart with spike label (>2× 20-minute average;
+  spike bars glow).
+- OHLC + % change header: current 1-minute candle O/H/L/C and % change,
+  plus window spot-vs-target %.
+
+Verification (2026-12-26): extracted script passes `node --check`;
+factor count still 1,000; live-count harness (core feeds stubbed,
+same method before/after v9) unchanged — offline/no-record 717 live /
+44 top-50 faces, stubbed+record 806 live / 47 faces (v8 README reported
+701/847 under its richer stub/record method; v9 is display-only and does
+not change factor liveness). No 100%/0% resolution strings — lock,
+complement, touch and heartbeat percentages are capped 0.5–99.5%.
+Phone verification still owner-side. Not deployed by this change.
