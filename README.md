@@ -12,4 +12,7 @@ Node Map, Next Echo. Menu: Core / Chart / Radar / Record / Learn.
 - Gatekeeper PAPER only if confidence >=55%, EV > 0 after fees, ask <= max + 5c.
 - Titan record separate, 0-0, starts Dec 26, 2026 12:00 AM EST.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v1`. Source only — not deployed.
+- Cache: `titan-v2`. Source only — not deployed.
+
+
+Space-style gauges: Core strength gauge, Radar mini-gauge pills, Brain 1,000 grouped/searchable, widget glance, modes/themes, local time, record epoch Dec 26 12:00 AM EST.

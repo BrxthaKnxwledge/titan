@@ -35,13 +35,33 @@ canvas{width:100%;height:260px;background:var(--obs);border-radius:16px}
 .warn{color:var(--gold)} .ok{color:var(--up)} .bad{color:var(--down)}
 .progress{height:10px;background:#16233f;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--cyan)}
 @media(max-width:480px){.big{font-size:38px}nav button{padding:9px 9px;font-size:13px}}
+body[data-theme="navy"]{--bg:#06142e;--obs:#0a1f45;--panel:#0d2a5c;--panel2:#12356e;--line:#2563eb}
+body[data-theme="midnight"]{--bg:#020617;--obs:#020617;--panel:#0f172a;--panel2:#111827;--line:#334155;--blue:#22d3ee}
+.gauge{position:relative;overflow:hidden}.needle{position:absolute;left:50%;bottom:8px;width:4px;height:78px;background:#fff;border-radius:99px;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--needle,0deg));box-shadow:0 0 14px var(--cyan);transition:transform .6s}.hub{position:absolute;left:50%;bottom:2px;width:18px;height:18px;border-radius:50%;background:var(--cyan);transform:translateX(-50%);box-shadow:0 0 18px var(--cyan)}
+.ticks{display:flex;justify-content:space-between;max-width:380px;margin:-8px auto 8px;color:var(--muted);font-size:11px}
+.strength{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.barbox{background:#081226;border:1px solid var(--line);border-radius:14px;padding:10px}.bar{height:10px;background:#16233f;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%}.upfill{background:var(--up)}.downfill{background:var(--down)}.flowfill{background:linear-gradient(90deg,var(--down),var(--gold),var(--up))}
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ladder div,.gate div{background:#081226;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.ladder b{display:block;font-size:20px}
+.gate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ok{color:var(--up)}.warn{color:var(--gold)}.bad{color:var(--down)}
+.cone{height:54px;border-radius:16px;background:linear-gradient(90deg,#fb718533,#fbbf2433 50%,#34d39933);border:1px solid var(--line);position:relative;margin:10px 0}.cone i{position:absolute;top:6px;bottom:6px;width:3px;background:#fff;box-shadow:0 0 10px var(--cyan)}
+.minigauge{height:72px;border-radius:72px 72px 14px 14px;margin:8px 0;background:radial-gradient(circle at 50% 100%,var(--panel) 0 46%,transparent 47%),conic-gradient(from 270deg,var(--blue) 0 var(--arc,4%),#16233f var(--arc,4%) 100%);display:grid;place-items:end center;padding-bottom:8px;font-weight:900}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{border:1px solid var(--line);background:#081226;color:var(--text);border-radius:99px;padding:8px 11px;cursor:pointer}.chip.on{background:var(--electric)}
+.glance{display:flex;justify-content:space-between;gap:8px;background:linear-gradient(90deg,#0b2a5e,#081226);border:1px solid var(--blue);border-radius:18px;padding:12px;margin:12px 0;font-weight:900}
+select,input[type=search]{background:#081226;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.dots{font-size:20px;letter-spacing:3px}.modebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 </style></head><body>
 <header><div><div class="logo">⬡ TIT<span>AN</span></div><div class="tag">All markets connected · Paper only</div></div>
-<div style="text-align:right"><div class="live"><i></i> <span id="liveLabel">LIVE</span></div><div class="muted" id="clock">—</div><button class="ghost" id="gearBtn" aria-label="Settings">⚙</button></div></header>
+<div style="text-align:right"><div class="live"><i></i> <span id="liveLabel">LIVE</span></div><div class="muted" id="clock">—</div><button class="ghost" id="gearBtn" aria-label="Settings">⚙</button><div class="modebar"><select id="modeSel" aria-label="Mode"><option>Live</option><option>Delayed</option><option>Replay</option><option>Backtest</option></select><select id="themeSel" aria-label="Theme"><option value="obsidian">Obsidian Electric Blue</option><option value="navy">Navy Titan</option><option value="midnight">Midnight Titan</option></select></div></div></header>
 
 <section class="tab on" id="tab-core">
  <div class="card"><div class="row"><span class="badge" id="windowLabel">Window —</span><span class="badge" id="countdown">— left</span></div>
-  <div class="gauge" id="gauge"><div><div class="big" id="verdict">WAIT</div><div id="verdictSub" class="muted">Waiting for exact Kalshi target…</div></div></div>
+  <div class="glance"><span>⬡ TITAN GLANCE</span><span id="glanceVerdict">WAIT</span><span id="glanceRecord">0R–0W</span></div>
+  <div class="gauge" id="gauge"><div class="needle" id="needle"></div><div class="hub"></div><div><div class="big" id="verdict">WAIT</div><div id="verdictSub" class="muted">Waiting for exact Kalshi target…</div></div></div>
+  <div class="ticks"><span>DOWN</span><span>50%</span><span>UP</span></div>
+  <div class="strength"><div class="barbox">UP <b id="upPct">—</b><div class="bar"><i class="upfill" id="upBar" style="width:50%"></i></div></div><div class="barbox">DOWN <b id="downPct">—</b><div class="bar"><i class="downfill" id="downBar" style="width:50%"></i></div></div></div>
+  <div class="barbox">Buyers vs sellers <b id="flowLabel">unavailable</b><div class="bar"><i class="flowfill" id="flowBar" style="width:50%"></i></div></div>
+  <div class="ladder"><div>Ask<b id="askLadder">—</b></div><div>Fair<b id="fairPrice">—</b></div><div>Max<b id="maxLadder">—</b></div></div>
+  <div class="gate"><div id="gateConf">Confidence ≥55<br>—</div><div id="gateEv">EV &gt; 0<br>—</div><div id="gateAsk">Ask ≤ max+5¢<br>—</div></div>
+  <div class="cone"><i id="coneMark" style="left:50%"></i></div><div class="muted" id="coneLabel">Forecast cone collecting…</div>
   <div class="row"><span>Flip risk <b id="flipRisk">—</b></span><span>Sync Score <b id="syncScore">—</b></span><span id="paperVerdict"><b>NO TRADE</b></span></div>
   <div class="row muted"><span>BTC <b id="spot">—</b></span><span>Target (Kalshi floor_strike) <b id="target">—</b></span><span>Ask <b id="ask">—</b> / Max <b id="maxPrice">—</b></span></div>
   <div class="row muted"><span>Server record <b id="recordStrip">0R–0W</b></span><span>$5 book <b id="bookStrip">$0.00</b></span><span>Starts Dec 26, 12:00 AM EST</span></div>
@@ -54,19 +74,19 @@ canvas{width:100%;height:260px;background:var(--obs);border-radius:16px}
 <div class="muted">White/blue = BTC 1-minute closes (Coinbase) · gold dashed = exact Kalshi target. Settlement = final 60-second BRTI average vs target; tie goes UP.</div>
 <div id="chartStats" class="muted"></div></div></section>
 
-<section class="tab" id="tab-radar"><div class="card"><h2>Radar — top 50 visual, all 1,000 shadow</h2>
+<section class="tab" id="tab-radar"><div class="card"><h2>Radar — top 50 visual</h2><div class="glance"><span>Radar gauges</span><span id="radarGlance">collecting</span></div>
 <div class="muted" id="shadowSummary">Shadow composite collecting…</div><div id="radarPanels"></div></div>
 <div class="card"><h3>Timeline Web deep check</h3><div class="row"><button class="act" id="deepBtn">Run 1,000,000 paths</button>
 <label class="muted"><input type="checkbox" id="deepAuto" checked> Auto minute 5/11</label><button class="ghost" id="deepCancel">Cancel</button></div>
 <div class="progress" style="margin-top:10px"><i id="deepBar"></i></div><div class="muted" id="deepOut">10,000 paths live · 1M deep check on tap or auto at minute 5/11 · shadow only</div></div>
 <div class="card"><h3>Scalp / Next Echo</h3><div id="scalpNext" class="muted">Collecting…</div></div>
-<div class="card"><h3>Search all 1,000 shadow factors</h3><input type="search" id="factorSearch" placeholder="Search rank, name, category…">
+<div class="card"><h3>Brain · 1,000 shadow factors</h3><div class="chips" id="groupChips"></div><input type="search" id="factorSearch" placeholder="Search rank, name, category…">
 <div class="muted" id="factorCount"></div><div id="factorList"></div></div></section>
 
 <section class="tab" id="tab-record"><div class="card"><h2>Record</h2>
 <div class="row"><span>Server settlement record <b id="recordMain">0R–0W</b></span><span>$5 book <b id="bookMain">$0.00</b></span></div>
 <p class="muted">Titan record is separate and starts <b>Dec 26, 2026, 12:00 AM EST</b> at 0–0. Before then it stays 0–0. Device captures from that epoch are graded only on official settlement when available; pending is labeled pending, never guessed. Paper only, no guaranteed calls.</p>
-<div id="recordRows" class="muted">No counted windows yet.</div>
+<div class="dots" id="recordDots">○○○○○</div><div class="muted" id="recordMeta">Streak — · Pending 0 · Epoch Dec 26, 12:00 AM EST</div><div id="recordRows" class="muted">No counted windows yet.</div>
 <button class="ghost" id="exportBtn">Export evidence JSON</button></div></section>
 
 <section class="tab" id="tab-learn"><div class="card"><h2>Learn Titan</h2>
@@ -74,6 +94,8 @@ canvas{width:100%;height:260px;background:var(--obs);border-radius:16px}
 <details><summary>Settlement</summary><p class="muted">Kalshi BTC 15-minute settlement averages 60 one-second BRTI prints in the final minute vs the exact floor_strike target. At or above target = UP; below = DOWN; tie = UP. Titan's Settlement Anchor is a BRTI approximation from constituent venues, never official BRTI.</p></details>
 <details><summary>All 1,000 ideas</summary><p class="muted">Every ranked idea lives in the shadow brain, grouped and capped. Predictive factors get tiny rank-decayed weight; unavailable or non-predictive ideas score 0 and are labeled unavailable — never invented. Only the top 50 are shown visually, inside 6 pills. Factors earn influence only through Brier-graded evidence vs official settlement.</p></details>
 <details><summary>Flip, Scalp, Next</summary><p class="muted">Flip Surge estimates the chance the lead changes by minute 11 and by settlement. Scalp is a paper entry/target/stop/time-stop plan that only opens when expected move beats fees + spread. Next Echo uses the final 3 minutes to preview the next window; before minute 12 it collects and shows no early percentage.</p></details>
+<details><summary>Modes & themes</summary><p class="muted">Live is current window. Delayed shows previous settled/recorded context. Replay reviews recorded windows. Backtest summarizes graded recorded sample only — small sample, never invented. Themes change display only.</p></details>
+<details><summary>Glossary</summary><p class="muted">Gatekeeper = price discipline. Settlement Anchor = final-60s average forecast. Flip Surge = lead-change risk. Timeline Web = 10,000 live paths + 1M deep check. Node Map = data-feed health. Next Echo = final-3 next-window preview.</p></details>
 </div></section>
 
 <nav id="menu">
@@ -99,7 +121,7 @@ const money=x=>x==null||!isFinite(x)?"—":"$"+x.toLocaleString(undefined,{minim
 const cents=x=>x==null||!isFinite(x)?"—":(x*100).toFixed(1)+"¢";
 const normCdf=x=>0.5*(1+Math.tanh(x*0.7978845608*(1+0.044715*x*x))); // approx, display model only
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const S={spot:null,target:null,mkt:null,candles:[],flow:null,funding:null,oi:null,fng:null,venues:{},feeds:{},pUp:null,ens:null,deep:null,deepKey:"",lastOk:0,shadow:null};
+const S={mode:localStorage.getItem("titanMode")||"Live",theme:localStorage.getItem("titanTheme")||"obsidian",group:"All",spot:null,target:null,mkt:null,candles:[],flow:null,funding:null,oi:null,fng:null,venues:{},feeds:{},pUp:null,ens:null,deep:null,deepKey:"",lastOk:0,shadow:null};
 function feed(name,ok){S.feeds[name]={ok:!!ok,at:Date.now()}}
 async function getJSON(url,ms=7000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 async function pollMarket(){try{const d=await getJSON("https://orb-market-proxy.marquezmcd1.workers.dev/markets");const now=Date.now();
@@ -157,7 +179,7 @@ async function gradeRecord(){const rows=recordData();let changed=false;
 function book(rows){let pnl=0,n=0;for(const r of rows){if(!r.result||!r.ask)continue;n++;const contracts=5/Math.max(r.ask,0.01);const fee=0.07*contracts*r.ask*(1-r.ask);
  pnl+=r.result==="RIGHT"?(contracts-5-fee):(-5-fee)}return{pnl,n}}
 function render(){const c=compute();const now=new Date();
- $("clock").textContent=now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+ $("clock").textContent=now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"});document.body.dataset.theme=S.theme;$("modeSel").value=S.mode;$("themeSel").value=S.theme;
  const fresh=Date.now()-S.lastOk<20000;$("liveLabel").textContent=fresh?"LIVE":"DELAYED";
  if(S.mkt){$("windowLabel").textContent=new Date(S.mkt.open_time).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+"–"+new Date(S.mkt.close_time).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   const secs=Math.max(0,Math.floor((Date.parse(S.mkt.close_time)-Date.now())/1000));$("countdown").textContent=Math.floor(secs/60)+":"+String(secs%60).padStart(2,"0")+" left"}
@@ -166,12 +188,17 @@ function render(){const c=compute();const now=new Date();
  if(S.pUp==null){$("verdict").textContent="WAIT";$("verdictSub").textContent=S.target?"Waiting for spot…":"Exact Kalshi floor_strike unavailable — no estimated target, no call."}
  else{const side=S.pUp>=0.5?"UP":"DOWN",conf=Math.max(S.pUp,1-S.pUp);
   $("verdict").innerHTML='<span class="side-'+side.toLowerCase()+'">'+side+" "+pct(conf)+"</span>";
-  $("gauge").style.setProperty("--arc",(conf*100)+"%");
+  $("gauge").style.setProperty("--arc",(conf*100)+"%");$("needle").style.setProperty("--needle",((S.pUp-0.5)*160)+"deg");
+   $("upPct").textContent=pct(S.pUp);$("downPct").textContent=pct(1-S.pUp);$("upBar").style.width=(S.pUp*100)+"%";$("downBar").style.width=((1-S.pUp)*100)+"%";
+   $("glanceVerdict").textContent=side+" "+pct(conf);$("radarGlance").textContent=side+" "+pct(conf)+" · flip "+pct(1-conf);
+   const flowPct=S.flow==null?50:clamp((S.flow+1)/2,0,1)*100;$("flowBar").style.width=flowPct+"%";$("flowLabel").textContent=S.flow==null?"unavailable":(S.flow>0.15?"buyers pressing":S.flow<-0.15?"sellers pressing":"balanced")+" "+Math.round(flowPct)+"% buy pressure";
+   $("coneMark").style.left=clamp(S.pUp*100,2,98)+"%";$("coneLabel").textContent="Forecast cone · settle avg "+money(lens?lens.forecast:null)+" vs target "+money(S.target)+" · Timeline "+pct(S.ens)+" UP";
   $("verdictSub").textContent="Forecast settle avg "+money(lens?lens.forecast:null)+" · Timeline "+pct(S.ens)+" UP";
   $("flipRisk").textContent=pct(1-conf);
   const ask=side==="UP"?parseFloat(S.mkt.yes_ask_dollars):parseFloat(S.mkt.no_ask_dollars);
   const fee=0.07*ask*(1-ask),ev=conf-ask-fee,max=conf-fee-0.05;
-  $("ask").textContent=cents(ask);$("maxPrice").textContent=cents(max);
+  $("ask").textContent=cents(ask);$("maxPrice").textContent=cents(max);$("askLadder").textContent=cents(ask);$("fairPrice").textContent=cents(conf);$("maxLadder").textContent=cents(max);
+   $("gateConf").innerHTML="Confidence ≥55<br><b class='"+(conf>=0.55?"ok":"bad")+"'>"+pct(conf)+"</b>";$("gateEv").innerHTML="EV &gt; 0<br><b class='"+(ev>0?"ok":"bad")+"'>"+(ev*100).toFixed(1)+"¢</b>";$("gateAsk").innerHTML="Ask ≤ max+5¢<br><b class='"+(ask<=max+0.05?"ok":"bad")+"'>"+cents(ask)+" / "+cents(max+0.05)+"</b>";
   const paper=conf>=0.55&&ev>0&&ask<=max+0.05&&fresh;
   $("paperVerdict").innerHTML=paper?'<b class="ok">PAPER TRADE</b>':'<b class="warn">NO TRADE</b>';
   const votes=[S.pUp,S.ens,lens?lens.pUp:null,parseFloat(S.mkt.yes_ask_dollars)].filter(x=>x!=null&&isFinite(x));
@@ -184,7 +211,9 @@ function render(){const c=compute();const now=new Date();
  const rows=recordData().filter(r=>r.at>=EPOCH);const graded=rows.filter(r=>r.result);
  const R=graded.filter(r=>r.result==="RIGHT").length,W=graded.length-R,b=book(rows);
  const rec=Date.now()<EPOCH?"0R–0W":R+"R–"+W+"W";
- $("recordStrip").textContent=rec;$("recordMain").textContent=rec;
+ $("recordStrip").textContent=rec;$("recordMain").textContent=rec;$("glanceRecord").textContent=rec;
+  $("recordDots").textContent=graded.slice(-12).map(r=>r.result==="RIGHT"?"●":"○").join("")||"○○○○○";
+  $("recordMeta").textContent="Mode "+S.mode+" · Pending "+rows.filter(r=>!r.result).length+" · Graded "+graded.length+" · Epoch Dec 26, 12:00 AM EST · local time shown";
  $("bookStrip").textContent="$"+b.pnl.toFixed(2);$("bookMain").textContent="$"+b.pnl.toFixed(2);
  $("recordRows").innerHTML=rows.length?rows.slice(-12).reverse().map(r=>"<div>"+r.ticker+" · "+r.side+" "+pct(r.conf)+" · "+(r.result||"PENDING")+"</div>").join(""):"No counted windows yet. Counting from Dec 26, 12:00 AM EST.";
  renderPills(lens);renderFactors();drawChart();
@@ -202,7 +231,7 @@ function pillValue(id,lens){const conf=S.pUp==null?null:Math.max(S.pUp,1-S.pUp);
   const p=S.pUp==null?null:clamp(0.5+(S.pUp-0.5)*0.55+(S.flow||0)*0.08,0.24,0.76);return{v:p,label:p==null?"unavailable":pct(p)+" next UP"}}
  return{v:null,label:"—"}}
 function renderPills(lens){$("pillGrid").innerHTML=TOP50_PILLS.map(p=>{const x=pillValue(p.id,lens);
- return '<button class="pill" data-pill="'+p.id+'"><b>'+p.name+'</b><span class="sub">'+p.sub+'</span><div>'+x.label+'</div><div class="meter"><i style="width:'+(x.v==null?4:Math.round(clamp(x.v,0,1)*100))+'%"></i></div></button>'}).join("");
+ return '<button class="pill" data-pill="'+p.id+'"><b>'+p.name+'</b><span class="sub">'+p.sub+'</span><div class="minigauge" style="--arc:'+(x.v==null?4:Math.round(clamp(x.v,0,1)*100))+'%">'+(x.v==null?'—':pct(x.v))+'</div><div>'+x.label+'</div></button>'}).join("");
  document.querySelectorAll("[data-pill]").forEach(el=>el.onclick=()=>{showTab("radar");const t=$("panel-"+el.dataset.pill);if(t)t.scrollIntoView({behavior:"smooth"})});
  $("radarPanels").innerHTML=TOP50_PILLS.map(p=>{const x=pillValue(p.id,lens);
   const items=p.ranks.map(r=>IDEAS[r-1]).map(i=>"<tr><td>#"+i.r+"</td><td>"+i.n+"</td><td>"+(i._avail?i._score.toFixed(2):"unavailable · 0")+"</td></tr>").join("");
@@ -214,8 +243,10 @@ function renderPills(lens){$("pillGrid").innerHTML=TOP50_PILLS.map(p=>{const x=p
  const scalp=(conf!=null&&ask!=null&&minute<11&&conf-ask>0.09)?"ENTER PAPER "+side+" entry "+cents(ask)+" target "+cents(Math.min(0.97,ask+0.15))+" stop "+cents(Math.max(0.03,ask-0.08))+" time-stop minute 11":"NO SCALP — edge does not beat fees + spread, or past time-stop.";
  $("scalpNext").textContent=scalp+" Next Echo: "+pillValue("next",lens).label+".";
 }
-function renderFactors(){const q=($("factorSearch").value||"").toLowerCase();
- const list=IDEAS.filter(i=>!q||(i.r+" "+i.n+" "+i.c).toLowerCase().includes(q)).slice(0,80);
+function renderFactors(){const cats=["All",...new Set(IDEAS.map(i=>i.c))];$("groupChips").innerHTML=cats.map(c=>'<button class="chip '+(S.group===c?'on':'')+'" data-group="'+c+'">'+c+' '+IDEAS.filter(i=>c==="All"||i.c===c).length+'</button>').join("");
+ document.querySelectorAll("[data-group]").forEach(el=>el.onclick=()=>{S.group=el.dataset.group;renderFactors()});
+ const q=($("factorSearch").value||"").toLowerCase();
+ const list=IDEAS.filter(i=>(S.group==="All"||i.c===S.group)&&(!q||(i.r+" "+i.n+" "+i.c).toLowerCase().includes(q))).slice(0,80);
  $("factorCount").textContent="Showing "+list.length+" of 1,000 shadow factors"+(q?" matching search":"")+" · unavailable = scored 0, never invented";
  $("factorList").innerHTML="<table>"+list.map(i=>"<tr><td>#"+i.r+"</td><td><b>"+i.n+"</b><div class='muted'>"+i.c+(i.d?" — "+i.d:"")+"</div></td><td>"+(i._avail?i._score.toFixed(2):"unavailable · 0")+"</td></tr>").join("")+"</table>"}
 function drawChart(){const cv=$("chart");if(!cv||!S.candles.length)return;const ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
@@ -238,6 +269,8 @@ function runDeep(){if(!S.spot||!S.target){$("deepOut").textContent="Deep check u
 function showTab(name){document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name));
  document.querySelectorAll("#menu button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));if(name==="chart")drawChart()}
 document.querySelectorAll("#menu button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$("modeSel").onchange=e=>{S.mode=e.target.value;localStorage.setItem("titanMode",S.mode);render()};
+$("themeSel").onchange=e=>{S.theme=e.target.value;localStorage.setItem("titanTheme",S.theme);render()};
 $("factorSearch").oninput=renderFactors;
 $("deepBtn").onclick=runDeep;
 $("deepCancel").onclick=()=>{if(deepWorker){deepWorker.terminate();deepWorker=null;$("deepOut").textContent="Deep check cancelled — partial result discarded.";$("deepBar").style.width="0"}};
