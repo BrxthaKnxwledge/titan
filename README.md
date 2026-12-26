@@ -1,18 +1,20 @@
 # Titan — BTC 15-Minute Analyzer
 
-Obsidian electric-blue, paper-only analyzer. All 1,000 ranked ideas live in the
-shadow brain (grouped, capped, unavailable scored 0, never invented); only the
-top 50 are shown visually, inside 6 pills: Gatekeeper, Settlement Anchor,
-Flip Surge, Timeline Web (10,000 paths live + 1,000,000 deep check),
-Node Map, Next Echo. Menu: Core / Chart / Radar / Record / Learn.
+Exact static replica of Titan Space: Cinzel, TITAN AWAKENS hero/animation,
+obsidian electric-blue, Core strength gauge, chart, Radar · Top 50,
+Brain · 1000, Record, Learn. All 1,000 ranked ideas live in the shadow
+brain; only top 50 show visually inside Gatekeeper, Settlement Anchor,
+Flip / Surge Radar, Timeline, Node Map, and Next Echo.
 
 - Exact Kalshi `floor_strike` target only; no target = no call, never estimated.
-- Settlement: final 60-second BRTI average vs target, tie UP. Settlement
-  Anchor is a BRTI approximation, never official BRTI.
-- Gatekeeper PAPER only if confidence >=55%, EV > 0 after fees, ask <= max + 5c.
-- Titan record separate, 0-0, starts Dec 26, 2026 12:00 AM EST.
+- Settlement: final 60-second BRTI average vs target, tie UP.
+- Gatekeeper: edge ≥5¢ after fees, ask ≤ max price, feeds fresh;
+  all pass + ≥55% = PAPER TRADE, otherwise NO TRADE.
+- Timeline: 10,000 paths live + 1,000,000 deep check in Learn → Titan tools.
+- Titan record separate, 0–0 epoch Dec 26, 2026 12:00 AM EST.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v2`. Source only — not deployed.
+- Cache: `titan-v3`. Source only — not deployed by this build.
 
-
-Space-style gauges: Core strength gauge, Radar mini-gauge pills, Brain 1,000 grouped/searchable, widget glance, modes/themes, local time, record epoch Dec 26 12:00 AM EST.
+Static differences: GitHub record/factor grades are device-local (Space uses
+server recorder every 15 minutes), live values can differ by feed timing/CORS,
+and modes/themes/deep-check tools sit below the exact Learn cards.
