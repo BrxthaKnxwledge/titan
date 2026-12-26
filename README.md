@@ -57,7 +57,7 @@ needle / node-flow animations with reduced-motion guard.
   Sync · buyers/sellers · ask/fair/max · PAPER/NO TRADE · record · shadow
   coverage, with copy button. Before minute 5 it is labeled preview.
 - Paper only. No orders, no guaranteed calls.
-- Cache: `titan-v9`.
+- Cache: `titan-v10`.
 
 Static differences: GitHub record/factor grades are device-local until a
 server summary feed is published (Space uses server recorder every 15
@@ -181,3 +181,76 @@ same method before/after v9) unchanged — offline/no-record 717 live /
 not change factor liveness). No 100%/0% resolution strings — lock,
 complement, touch and heartbeat percentages are capped 0.5–99.5%.
 Phone verification still owner-side. Not deployed by this change.
+
+## v10 — UI upgrades (2026-12-26)
+
+Owner-approved display-only UI, phone-first, reduced-motion respected.
+Obsidian/electric-blue/Cinzel/TITAN AWAKENS, Core/Radar/Brain 1000/
+Record/Learn, settlement lock/MTF/S/R, brains/records/Gatekeeper/paper,
+exact `floor_strike`, local 12-hour times and pull-to-refresh preserved.
+Nothing here moves Titan %, PAPER/NO TRADE, gates, brains, or the record.
+Cache `titan-v10`.
+
+1. Sticky decision bar above the thumb nav: ▲/▼ side %, ask/max, PAPER/
+   NO TRADE at thumb level; tap opens Core.
+2. Glance mode toggle: huge % + arrow + spot-vs-target distance, ask/max,
+   PAPER/NO, time left; collapses the rest of Core while on (persisted).
+3. Window progress ring around the core gauge; final minute shifts to
+   red with a "BRTI averaging decides" label.
+4. Bottom thumb nav: the existing menu (already bottom-fixed; there was
+   no top menu in Titan) gained shape icons, 57px targets and an active
+   indicator — same buttons, same tab logic.
+5. Swipe between tabs built in (horizontal intent only; never on the
+   chart, inputs, or ticker; never fights pull-to-refresh). The v8 opt-in
+   swipe is retired on first load so tabs cannot double-switch.
+6. Animated numbers: sticky/glance % and ask tween to live values; the
+   arrow flips when the side changes. Instant under reduced motion.
+7. Chart crosshair tap/drag: price, local time, OHLC, vs-target and
+   RSI14 at that candle (unavailable labeled under 15 candles), with
+   line + dot; horizontal drag reads, vertical still scrolls.
+8. Skeleton shimmer loading in the verdict card and chart instead of
+   blank WAITING; no call invented while loading.
+9. Tap-to-explain plain English on the gauge, call, PAPER pill, tiles,
+   flow, ask/fair/max, gates, settlement-lock and chart-intel cards,
+   record/book/brain stats and the equity curve, with the live value.
+10. $5 equity sparkline in Record from graded PAPER windows in the
+    existing device-local record (same fee math as the book), labeled
+    device-local; collecting state until the first graded paper window.
+11. Ticker tape under the header: BTC, ETH (+1h), funding, Fear & Greed
+    from existing feeds only; unavailable labeled, never invented.
+12. Colorblind-safe ▲ UP / ▼ DOWN / ◆ NO TRADE shapes (toggle persisted;
+    the v8 colorblind palette remains in Learn) and a persisted
+    S/M/L/XL text-size toggle in the Core toolbar.
+13. Share card: 1080×1350 canvas PNG of call/record (WAIT card when no
+    exact target), Web Share sheet when available, else download.
+
+Verification (2026-12-26): extracted script passes `node --check`;
+factor count still 1,000. Phone verification still owner-side.
+Not deployed by this change.
+
+### v10 first-screen decision cockpit (2026-12-26 08:29 ET)
+
+Owner-approved display-only reorganize of Core top, same cache
+`titan-v10` (no bump). Zero-scroll first viewport at ~390×844:
+call side % + other side % (mini gauge beside it), grade/state chip
+(display grade from leader % with a sync discount + ON TRACK/AT RISK,
+weight 0), settlement-lock % chip (shadow, unavailable labeled),
+full-width PAPER/NO TRADE action banner with the plain Gatekeeper
+reason (e.g. HOLD — already priced in, don't chase), 6-tile grid
+(target / spot + distance vs target / ask-max with fair / flip risk /
+flow buyers-sellers / EV after fees per contract + $5 EV), top-3 why
+chips from real live aligned brain factors (fewer than three =
+unavailable labeled, weight 0), then the record / $5 book / Brain-live
+strip, with the bottom nav visible. The sticky decision bar now hides
+on Core (the cockpit replaces it there; it still shows on other tabs),
+and the ticker tape, display tools, forecast/sync/cone/gates depth,
+settlement, chart and intel sections sit below the cockpit — depth
+preserved, no duplication at the top. Nothing here moves Titan %,
+PAPER/NO TRADE, gates, brains, or the record. Paper only.
+
+Verification (2026-12-26): extracted script passes `node --check`;
+factor count still 1,000; DOM-stub harness exercised WAIT, PAPER and
+weak/HOLD states (grade, EV, why-chip alignment/unavailable labeling,
+banner class). Height budget at 390×844 ends the record strip well
+above the fixed bottom nav. Phone verification still owner-side.
+Not pushed/deployed by this change.
